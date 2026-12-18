@@ -646,6 +646,25 @@
 
     <!-- ==================== TEMPO ==================== -->
     <section class="page" id="page-tempo">
+	      <!-- ⏱️ CRONÔMETRO DO SITE -->
+      <div class="section-box" style="margin-bottom: 14px; border: 2px solid var(--primary); background: var(--card-bg)">
+        <div class="section-head" style="margin-bottom:8px">
+          <h2>⏱️ Cronômetro de Estudo</h2>
+          <span id="cronStatus" class="badge blue">Parado</span>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding: 10px 0">
+          <div id="cronDisplay" style="font-family:'Outfit'; font-size: 3rem; font-weight: 800; letter-spacing: 1px; color: var(--primary-text)">00:00:00</div>
+          <div class="flex" style="justify-content:center">
+            <button class="btn green" id="cronStartBtn" onclick="toggleCronometro()">▶ Iniciar</button>
+            <button class="btn orange" onclick="zerarCronometro()">↺ Zerar</button>
+            <button class="btn" onclick="salvarCronometro()">💾 Salvar no Histórico</button>
+          </div>
+          <p class="muted" style="font-size:0.74rem; text-align:center">
+            O cronômetro continua rodando mesmo se você trocar de aba ou recarregar a página.
+            Ao clicar em <strong>Salvar no Histórico</strong>, ele usa a Data, Matéria, Tópico, Questões e Erros preenchidos no formulário abaixo.
+          </p>
+        </div>
+      </div>
       <div class="section-box" style="margin-bottom: 14px">
         <div class="section-head"><h2>⏱️ Registrar Tempo de Estudo</h2></div>
         <p class="muted" style="margin-bottom:10px">Use este formulário para registrar qualquer tempo estudado — inclusive o que você cronometrou <strong>no celular ou em outro app</strong>. Basta digitar o tempo em <code>HH:MM</code>.</p>
@@ -2091,6 +2110,108 @@ function renderTempo() {
   document.getElementById('tpHorarioTable').innerHTML = html;
 }
 
+// ==================== CRONÔMETRO DO SITE ====================
+const CRON_KEY = 'brenamente_cron_v1';
+let cronData = { running: false, startedAt: null, accumulatedMs: 0 };
+let cronInterval = null;
+
+function loadCron() {
+  try {
+    const raw = localStorage.getItem(CRON_KEY);
+    if (raw) cronData = JSON.parse(raw);
+  } catch (e) {
+    cronData = { running: false, startedAt: null, accumulatedMs: 0 };
+  }
+}
+function saveCron() {
+  localStorage.setItem(CRON_KEY, JSON.stringify(cronData));
+}
+function getCronElapsedMs() {
+  return cronData.accumulatedMs + (cronData.running && cronData.startedAt ? (Date.now() - cronData.startedAt) : 0);
+}
+function formatCronHMS(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+function updateCronUI() {
+  const ms = getCronElapsedMs();
+  const txt = formatCronHMS(ms);
+  const disp = document.getElementById('cronDisplay');
+  if (disp) disp.textContent = txt;
+  const st = document.getElementById('cronStatus');
+  const btn = document.getElementById('cronStartBtn');
+  if (cronData.running) {
+    if (st) { st.textContent = 'Rodando'; st.className = 'badge green'; }
+    if (btn) btn.textContent = '⏸ Pausar';
+    document.title = `⏱️ ${txt} — BrenaMente`;
+  } else {
+    if (st) { st.textContent = ms > 0 ? 'Pausado' : 'Parado'; st.className = 'badge blue'; }
+    if (btn) btn.textContent = '▶ Iniciar';
+    document.title = 'BrenaMente — Painel de Estudos';
+  }
+}
+function toggleCronometro() {
+  if (cronData.running) {
+    cronData.accumulatedMs = getCronElapsedMs();
+    cronData.running = false;
+    cronData.startedAt = null;
+  } else {
+    cronData.running = true;
+    cronData.startedAt = Date.now();
+  }
+  saveCron();
+  updateCronUI();
+}
+function zerarCronometro() {
+  if (getCronElapsedMs() > 5000 && !confirm('Zerar o cronômetro? O tempo atual não será salvo.')) return;
+  cronData = { running: false, startedAt: null, accumulatedMs: 0 };
+  saveCron();
+  updateCronUI();
+}
+function salvarCronometro() {
+  const ms = getCronElapsedMs();
+  const seg = Math.floor(ms / 1000);
+  if (seg < 10) { alert('O cronômetro está zerado ou muito baixo para salvar.'); return; }
+
+  const tempoMin = Math.max(1, Math.round(seg / 60));
+  const data = (document.getElementById('tpData') && document.getElementById('tpData').value) || hojeISO();
+  const materia = document.getElementById('tpMateria').value;
+  const questoes = Number(document.getElementById('tpQuestoes').value) || 0;
+  const erros = Number(document.getElementById('tpErros').value) || 0;
+  const topicoId = Number(document.getElementById('tpTopico').value) || 0;
+  const obs = document.getElementById('tpObs').value.trim();
+
+  if (erros > questoes) { alert('Erros não podem ser maiores que o total de questões.'); return; }
+
+  state.tempo.push({
+    id: Date.now(),
+    data, materia,
+    topicoId: topicoId || null,
+    tempoMin, questoes, erros,
+    fonte: 'site',
+    obs: obs || 'Cronômetro do site'
+  });
+
+  cronData = { running: false, startedAt: null, accumulatedMs: 0 };
+  saveCron();
+  document.getElementById('tpQuestoes').value = '';
+  document.getElementById('tpErros').value = '';
+  document.getElementById('tpObs').value = '';
+
+  saveState();
+  updateCronUI();
+  renderAll();
+  alert(`✅ Salvo no histórico: ${formatTempoMin(tempoMin)} em ${materia}!`);
+}
+function initCronometro() {
+  loadCron();
+  updateCronUI();
+  if (cronInterval) clearInterval(cronInterval);
+  cronInterval = setInterval(updateCronUI, 1000);
+}
 // ==================== SIMULADOS ====================
 function previewSimulado() {
   const pT = Number(document.getElementById('simPortTotal').value) || 0, pA = Number(document.getElementById('simPortAcertos').value) || 0;
@@ -2413,6 +2534,7 @@ function renderAll() {
 // ==================== INIT ====================
 loadLocalState();
 renderAll();
+initCronometro();
 initCloudAuth();
 </script>
 </body>
