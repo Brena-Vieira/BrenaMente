@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrenaMente — Painel de Estudos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  :root {
+    --outer-bg: #e6edf7; --shell-bg: #f8fafc; --card-bg: #ffffff; --sidebar-bg: #ffffff;
+    --text: #0f172a; --text-soft: #334155; --muted: #64748b; --border: #e2e8f0;
+    --input-bg: #f8fafc; --primary: #2563eb; --primary-soft: #dbeafe; --primary-text: #1d4ed8;
+    --green: #10b981; --green-soft: #d1fae5; --green-text: #065f46;
+    --orange: #f59e0b; --orange-soft: #fef3c7; --orange-text: #92400e;
+    --purple: #7c3aed; --purple-soft: #ede9fe;
+    --red: #ef4444; --red-soft: #fee2e2;
+    --port: #10b981; --port-soft: #d1fae5;
+    --mat: #f59e0b; --mat-soft: #fef3c7;
+    --banc: #3b82f6; --banc-soft: #dbeafe;
+    --alta: #dc2626; --alta-soft: #fee2e2;
+    --media: #d97706; --media-soft: #fef3c7;
+    --baixa: #64748b; --baixa-soft: #f1f5f9;
+    --radius-lg: 24px; --radius-md: 16px;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="dark"] {
+    --outer-bg: #060a14; --shell-bg: #0f172a; --card-bg: #1e293b; --sidebar-bg: #111c33;
+    --text: #f8fafc; --text-soft: #cbd5e1; --muted: #94a3b8; --border: #2d3b52;
+    --input-bg: #0f172a; --primary: #3b82f6; --primary-soft: rgba(59,130,246,0.18); --primary-text: #93c5fd;
+    --green: #10b981; --green-soft: rgba(16,185,129,0.18); --green-text: #6ee7b7;
+    --orange: #f59e0b; --orange-soft: rgba(245,158,11,0.18); --orange-text: #fcd34d;
+    --purple: #8b5cf6; --purple-soft: rgba(139,92,246,0.18);
+    --red: #f87171; --red-soft: rgba(239,68,68,0.2);
+    --port: #10b981; --port-soft: rgba(16,185,129,0.18);
+    --mat: #f59e0b; --mat-soft: rgba(245,158,11,0.18);
+    --banc: #3b82f6; --banc-soft: rgba(59,130,246,0.18);
+    --alta: #f87171; --alta-soft: rgba(239,68,68,0.2);
+    --media: #fbbf24; --media-soft: rgba(245,158,11,0.18);
+    --baixa: #94a3b8; --baixa-soft: rgba(148,163,184,0.15);
+    --shadow: 0 12px 32px rgba(0,0,0,0.45);
+    --shadow-sm: 0 2px 10px rgba(0,0,0,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--outer-bg); color: var(--text); padding: 18px;
+    min-height: 100vh; transition: background 0.2s, color 0.2s;
+    font-size: 0.9rem; line-height: 1.5;
+  }
+  h1, h2, h3, h4, .outfit, button, .btn, .tag, .pill, select, .brand-name, .kpi-big, .card-title { font-family: 'Outfit', sans-serif; }
+
+  .shell {
+    max-width: 1440px; margin: 0 auto; background: var(--shell-bg);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow);
+    display: flex; overflow: hidden; min-height: calc(100vh - 36px);
+    border: 1px solid var(--border);
+  }
+
+  .sidebar {
+    width: 240px; background: var(--sidebar-bg); border-right: 1px solid var(--border);
+    padding: 22px 14px; display: flex; flex-direction: column; gap: 18px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 0 4px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-family: 'Outfit'; font-size: 1.25rem; font-weight: 800;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    overflow: hidden;
+  }
+  .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .brand-name { font-size: 1.12rem; font-weight: 800; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 0.66rem; color: var(--muted); }
+
+  .menu { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+  .menu a {
+    display: flex; align-items: center; gap: 9px; padding: 9px 12px;
+    border-radius: 11px; font-family: 'Outfit'; font-size: 0.82rem;
+    font-weight: 500; color: var(--muted); cursor: pointer;
+    transition: all 0.15s; user-select: none; text-decoration: none;
+  }
+  .menu a:hover { background: var(--input-bg); color: var(--text); }
+  .menu a.active {
+    background: var(--primary); color: #ffffff; font-weight: 600;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+  }
+
+  .sidebar-footer {
+    margin-top: auto; padding: 11px; background: var(--input-bg);
+    border-radius: 13px; font-size: 0.7rem; color: var(--muted);
+    border: 1px solid var(--border); line-height: 1.4;
+  }
+  .sidebar-footer strong { color: var(--text); display: block; margin-bottom: 4px; font-family: 'Outfit'; }
+
+  .main { flex: 1; min-width: 0; padding: 22px 26px; display: flex; flex-direction: column; gap: 18px; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .greeting h1 { font-family: 'Outfit'; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+  .greeting p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  .countdown {
+    display: flex; align-items: center; gap: 12px; background: var(--primary-soft);
+    padding: 8px 16px; border-radius: 13px; flex: 1; max-width: 480px; min-width: 260px;
+  }
+  .cd-icon { font-size: 1.3rem; }
+  .cd-info { flex: 1; min-width: 0; }
+  .cd-title { font-family: 'Outfit'; font-size: 0.68rem; color: var(--primary-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+  .cd-date { font-family: 'Outfit'; font-size: 0.86rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-days { font-family: 'Outfit'; font-size: 1rem; font-weight: 800; color: var(--primary-text); white-space: nowrap; }
+  .cd-bar { height: 4px; background: rgba(37,99,235,0.2); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .cd-bar > div { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.4s; }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--card-bg); color: var(--text); cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-size: 0.95rem; transition: all 0.15s;
+  }
+  .icon-btn:hover { background: var(--input-bg); transform: translateY(-1px); }
+
+  .btn-primary-pill {
+    background: var(--primary); color: #fff; border: none; padding: 9px 16px;
+    border-radius: 99px; font-family: 'Outfit'; font-weight: 600; font-size: 0.8rem;
+    cursor: pointer; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-primary-pill:hover { opacity: 0.92; }
+
+  .profile-chip {
+    display: flex; align-items: center; gap: 9px; background: var(--card-bg);
+    border: 1px solid var(--border); padding: 5px 12px 5px 6px;
+    border-radius: 99px; cursor: pointer;
+  }
+  .profile-chip:hover { background: var(--input-bg); }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Outfit'; font-weight: 700; font-size: 0.88rem; overflow: hidden; flex-shrink: 0;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .chip-info { line-height: 1.2; }
+  .chip-name { font-family: 'Outfit'; font-size: 0.78rem; font-weight: 700; }
+  .chip-role { font-size: 0.64rem; color: var(--muted); }
+
+  .page { display: none; flex-direction: column; gap: 16px; }
+  .page.active { display: flex; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1.05fr 1.6fr 1fr; gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .card {
+    background: var(--card-bg); border-radius: var(--radius-md); padding: 16px;
+    border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .card-title { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+  .card-tag {
+    font-family: 'Outfit'; font-size: 0.65rem; padding: 3px 8px; border-radius: 99px;
+    background: var(--input-bg); color: var(--muted); font-weight: 600; white-space: nowrap;
+  }
+  .kpi-big { font-family: 'Outfit'; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
+  .kpi-sub { font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+  .kpi-trend {
+    display: inline-block; font-family: 'Outfit'; font-size: 0.66rem; font-weight: 700;
+    padding: 2px 7px; border-radius: 99px; background: var(--green-soft); color: var(--green-text);
+  }
+
+  .card-featured {
+    background: linear-gradient(145deg, #2563eb, #3b82f6 60%, #1d4ed8);
+    color: #ffffff; border: none; box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
+    justify-content: space-between; position: relative; overflow: hidden;
+  }
+  .card-featured::after {
+    content: ''; position: absolute; right: -30px; bottom: -30px;
+    width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,0.12);
+  }
+  .card-featured .card-title { color: #fff; }
+  .card-featured .card-tag { background: rgba(255,255,255,0.2); color: #fff; }
+  .featured-desc { font-size: 0.76rem; opacity: 0.94; line-height: 1.4; z-index: 1; }
+  .featured-stat { font-family: 'Outfit'; font-size: 1.35rem; font-weight: 800; z-index: 1; }
+
+  .progress-item { display: flex; flex-direction: column; gap: 4px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .progress-item:last-child { border-bottom: none; }
+  .progress-top { display: flex; justify-content: space-between; font-family: 'Outfit'; font-size: 0.76rem; font-weight: 600; gap: 6px; }
+  .progress-top span:last-child { color: var(--primary-text); font-weight: 700; }
+  .bar-track { width: 100%; height: 6px; background: var(--input-bg); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.3s; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .info-box { background: var(--input-bg); padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); }
+  .info-box small { font-family: 'Outfit'; font-size: 0.64rem; color: var(--muted); display: block; margin-bottom: 2px; font-weight: 600; }
+  .info-box strong { font-family: 'Outfit'; font-size: 0.8rem; }
+
+  .section-box {
+    background: var(--card-bg); border-radius: var(--radius-md); padding: 17px;
+    border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+  .section-head h2 { font-family: 'Outfit'; font-size: 0.94rem; font-weight: 800; }
+
+  input, select, textarea {
+    background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 9px; font-size: 0.82rem;
+    font-family: 'DM Sans'; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+  label { font-family: 'Outfit'; font-size: 0.72rem; color: var(--muted); font-weight: 600; display: block; margin-bottom: 3px; }
+
+  .btn {
+    background: var(--primary); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 9px; cursor: pointer; font-family: 'Outfit';
+    font-size: 0.78rem; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn.green { background: var(--green); }
+  .btn.orange { background: var(--orange); }
+  .btn.red { background: var(--red); }
+  .btn.ghost { background: var(--input-bg); color: var(--text); border: 1px solid var(--border); }
+  .btn.small { padding: 5px 9px; font-size: 0.7rem; border-radius: 7px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+    border-radius: 99px; font-family: 'Outfit'; font-size: 0.66rem;
+    font-weight: 700; white-space: nowrap;
+  }
+  .badge.blue { background: var(--primary-soft); color: var(--primary-text); }
+  .badge.green { background: var(--green-soft); color: var(--green-text); }
+  .badge.orange { background: var(--orange-soft); color: var(--orange-text); }
+  .badge.purple { background: var(--purple-soft); color: var(--purple); }
+  .badge.red { background: var(--red-soft); color: var(--red); }
+
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    padding: 6px 12px; border-radius: 99px; font-family: 'Outfit'; font-size: 0.74rem;
+    background: var(--card-bg); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; font-weight: 500;
+  }
+  .pill.active { background: var(--primary-soft); color: var(--primary-text); border-color: transparent; font-weight: 700; }
+
+  .tag { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; font-family: 'Outfit'; font-weight: 600; font-size: 0.64rem; white-space: nowrap; }
+  .tag.port { background: var(--port-soft); color: var(--port); }
+  .tag.mat { background: var(--mat-soft); color: var(--mat); }
+  .tag.banc { background: var(--banc-soft); color: var(--banc); }
+  .tag.alta { background: var(--alta-soft); color: var(--alta); }
+  .tag.media { background: var(--media-soft); color: var(--media); }
+  .tag.baixa { background: var(--baixa-soft); color: var(--baixa); }
+
+  .subtabs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+  .subtab {
+    padding: 7px 12px; background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 9px; font-family: 'Outfit'; font-weight: 600; font-size: 0.74rem;
+    color: var(--muted); cursor: pointer; white-space: nowrap; transition: all 0.15s;
+  }
+  .subtab:hover { border-color: var(--primary); color: var(--primary); }
+  .subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .view-toggle {
+    display: inline-flex; background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px;
+  }
+  .view-toggle button {
+    background: transparent; border: none; padding: 6px 13px;
+    font-family: 'Outfit'; font-weight: 600; font-size: 0.74rem;
+    color: var(--muted); cursor: pointer; border-radius: 7px;
+  }
+  .view-toggle button.active { background: var(--primary); color: #fff; }
+
+  .pend-banner {
+    background: var(--orange-soft); color: var(--orange-text);
+    padding: 10px 14px; border-radius: 10px; font-family: 'Outfit';
+    font-size: 0.78rem; font-weight: 600; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    border: 1px solid var(--orange);
+  }
+
+  .backup-banner {
+    background: var(--orange-soft); color: var(--orange-text);
+    padding: 10px 14px; border-radius: 10px; font-family: 'Outfit';
+    font-size: 0.78rem; font-weight: 600;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    border: 1px solid var(--orange);
+  }
+  .backup-banner button {
+    font-family: 'Outfit'; font-weight: 600; font-size: 0.74rem;
+    padding: 5px 10px; border-radius: 7px;
+  }
+
+  .days-view { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; }
+  @media (max-width: 1100px) { .days-view { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
+  .day-col {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 11px; padding: 9px; min-height: 220px;
+    display: flex; flex-direction: column;
+  }
+  .day-col.today { border-color: var(--primary); background: var(--primary-soft); }
+  .day-col.sunday { background: var(--orange-soft); border-color: var(--orange); }
+  .day-col.rest { background: var(--green-soft); border-color: var(--green); }
+  .day-head {
+    font-family: 'Outfit'; font-weight: 700; font-size: 0.74rem;
+    margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  }
+  .day-head .date { font-size: 0.62rem; color: var(--muted); font-weight: 500; }
+  .day-actions { display: flex; gap: 3px; margin-bottom: 6px; }
+  .day-actions .day-btn {
+    flex: 1; background: var(--input-bg); border: 1px solid var(--border);
+    padding: 2px 6px; border-radius: 5px; cursor: pointer;
+    font-family: 'Outfit'; font-size: 0.62rem; font-weight: 600;
+    color: var(--muted); line-height: 1.2; text-align: center;
+  }
+  .day-actions .day-btn:hover { color: var(--primary); border-color: var(--primary); background: var(--card-bg); }
+  .day-sunday-msg { text-align: center; padding: 12px 4px; font-family: 'Outfit'; font-size: 0.7rem; color: var(--orange-text); font-weight: 600; line-height: 1.4; }
+  .day-rest-msg { text-align: center; padding: 12px 4px; font-family: 'Outfit'; font-size: 0.7rem; color: var(--green-text); font-weight: 700; }
+  .day-overload { background: var(--red-soft); color: var(--red); font-size: 0.62rem; font-weight: 700; padding: 3px 6px; border-radius: 6px; margin-bottom: 5px; text-align: center; font-family: 'Outfit'; }
+  .day-pending { background: var(--orange-soft); color: var(--orange-text); font-size: 0.62rem; font-weight: 700; padding: 3px 6px; border-radius: 6px; margin-bottom: 5px; text-align: center; font-family: 'Outfit'; }
+
+  .topic-card {
+    background: var(--input-bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 7px 8px; margin-bottom: 6px;
+    cursor: grab; font-size: 0.72rem; transition: all 0.15s; position: relative;
+  }
+  .topic-card:hover { border-color: var(--primary); }
+  .topic-card.dragging { opacity: 0.4; }
+  .topic-card.finalizado { opacity: 0.6; }
+  .topic-card .tc-text {
+    font-weight: 600; line-height: 1.3; margin-bottom: 5px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .topic-card .tc-tags { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 4px; }
+  .topic-card .tc-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .topic-card select {
+    padding: 2px 4px; font-size: 0.64rem; border-radius: 5px;
+    font-family: 'Outfit'; background: var(--card-bg); border: 1px solid var(--border);
+  }
+  .topic-card .tc-actions { display: flex; gap: 3px; margin-top: 5px; }
+  .topic-card .tc-actions button {
+    background: transparent; border: 1px solid var(--border);
+    padding: 2px 6px; border-radius: 5px; cursor: pointer;
+    font-size: 0.64rem; font-family: 'Outfit'; color: var(--muted);
+  }
+  .topic-card .tc-actions button:hover { color: var(--primary); border-color: var(--primary); }
+  .topic-card .tc-actions button.del:hover { color: var(--red); border-color: var(--red); }
+
+  .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+  @media (max-width: 900px) { .kanban { grid-template-columns: 1fr; } }
+  .kanban-col {
+    background: var(--input-bg); border-radius: 12px; padding: 10px;
+    min-height: 200px; border: 2px dashed transparent; transition: border-color 0.15s;
+  }
+  .kanban-col.drop-target { border-color: var(--primary); background: var(--primary-soft); }
+  .kanban-head {
+    font-family: 'Outfit'; font-weight: 700; font-size: 0.8rem;
+    margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .kanban-count { background: var(--card-bg); padding: 2px 8px; border-radius: 99px; font-size: 0.68rem; }
+
+  .pct-badge { display: inline-block; padding: 3px 9px; border-radius: 99px; font-family: 'Outfit'; font-weight: 700; font-size: 0.72rem; }
+  .pct-red { background: var(--red-soft); color: var(--red); }
+  .pct-yellow { background: var(--orange-soft); color: var(--orange-text); }
+  .pct-green { background: var(--green-soft); color: var(--green-text); }
+
+  .fonte-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 99px;
+    font-family: 'Outfit'; font-size: 0.62rem; font-weight: 700; white-space: nowrap;
+  }
+  .fonte-badge.celular { background: var(--purple-soft); color: var(--purple); }
+  .fonte-badge.manual  { background: var(--input-bg); color: var(--muted); border: 1px solid var(--border); }
+  .fonte-badge.site    { background: var(--primary-soft); color: var(--primary-text); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; z-index: 300; padding: 20px; backdrop-filter: blur(4px); }
+  .modal { background: var(--card-bg); border-radius: 16px; padding: 22px; max-width: 460px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); border: 1px solid var(--border); }
+  .modal h3 { font-family: 'Outfit'; font-size: 1rem; margin-bottom: 12px; }
+  .modal .form-row { margin-bottom: 10px; }
+
+  .fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .fc-item { background: var(--input-bg); border-radius: 11px; padding: 12px; border-left: 4px solid var(--purple); cursor: pointer; }
+  .fc-item:hover { border-color: var(--primary); }
+  .study-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.72); display: flex; align-items: center; justify-content: center; z-index: 300; padding: 20px; backdrop-filter: blur(5px); }
+  .study-modal { background: var(--card-bg); color: var(--text); border-radius: 20px; padding: 26px; max-width: 540px; width: 100%; border: 1px solid var(--border); box-shadow: var(--shadow); text-align: center; }
+  .study-text { font-size: 1.02rem; line-height: 1.55; padding: 16px 0; min-height: 90px; text-align: left; white-space: pre-wrap; }
+
+  .zk-layout { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
+  .zk-note-item { padding: 9px 11px; border-radius: 9px; cursor: pointer; border: 1px solid transparent; background: var(--input-bg); transition: all 0.12s; margin-bottom: 6px; }
+  .zk-note-item:hover { border-color: var(--border); }
+  .zk-note-item.active { background: var(--primary-soft); border-color: var(--primary); }
+  .zk-note-title { font-family: 'Outfit'; font-size: 0.8rem; font-weight: 700; margin-bottom: 2px; }
+  .zk-note-preview { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zk-editor-panel { min-height: 560px; padding: 22px 26px; }
+  .zk-title-input { width: 100%; border: none !important; background: transparent !important; font-family: 'Outfit'; font-size: 1.75rem; font-weight: 800; color: var(--text); outline: none; padding: 4px 0; margin-bottom: 8px; }
+  .zk-toolbar { display: flex; gap: 5px; flex-wrap: wrap; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 8px 0; margin-bottom: 12px; }
+  .zk-toolbar button { background: var(--input-bg); border: 1px solid var(--border); color: var(--text-soft); padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 0.72rem; font-weight: 600; font-family: 'Outfit'; }
+  .zk-toolbar button:hover { background: var(--primary-soft); color: var(--primary-text); }
+  .zk-editor { min-height: 320px; outline: none; font-size: 0.92rem; line-height: 1.65; color: var(--text); }
+  .zk-editor h2 { font-family: 'Outfit'; font-size: 1.18rem; margin: 12px 0 6px; font-weight: 800; }
+  .zk-editor blockquote { border-left: 3px solid var(--purple); padding-left: 11px; color: var(--text-soft); margin: 8px 0; background: var(--input-bg); border-radius: 0 8px 8px 0; padding-top: 6px; padding-bottom: 6px; }
+  .zk-editor ul { padding-left: 20px; margin: 6px 0; }
+  .zk-link-chip { background: var(--input-bg); border: 1px solid var(--border); padding: 4px 9px; border-radius: 99px; font-family: 'Outfit'; font-size: 0.7rem; cursor: pointer; color: var(--primary-text); font-weight: 600; }
+  .zk-link-chip:hover { background: var(--primary-soft); }
+
+  .perfil-grid { display: grid; grid-template-columns: 170px 1fr; gap: 22px; align-items: start; }
+  .avatar-big { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 10px; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Outfit'; font-size: 2.7rem; font-weight: 800; overflow: hidden; }
+  .avatar-big img { width: 100%; height: 100%; object-fit: cover; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-family: 'Outfit'; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+
+  .muted { color: var(--muted); font-size: 0.76rem; }
+  .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mt-8 { margin-top: 8px; }
+  .hidden { display: none !important; }
+
+  /* ===== AUTH OVERLAY (SUPABASE) ===== */
+  .auth-overlay {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500; padding: 20px; backdrop-filter: blur(6px);
+  }
+  .auth-card {
+    background: var(--card-bg); color: var(--text);
+    border-radius: 20px; padding: 28px; max-width: 420px; width: 100%;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .auth-card h2 { font-family: 'Outfit'; font-size: 1.3rem; font-weight: 800; margin-bottom: 4px; }
+  .auth-card p { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+  .auth-card .form-row { margin-bottom: 10px; }
+  .auth-card input { width: 100%; }
+  .auth-msg { font-size: 0.78rem; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
+  .auth-msg.error { background: var(--red-soft); color: var(--red); display: block; }
+  .auth-msg.ok { background: var(--green-soft); color: var(--green-text); display: block; }
+  .cloud-pill {
+    font-family: 'Outfit'; font-size: 0.66rem; font-weight: 700;
+    padding: 3px 8px; border-radius: 99px; white-space: nowrap;
+  }
+  .cloud-pill.on { background: var(--green-soft); color: var(--green-text); }
+  .cloud-pill.off { background: var(--input-bg); color: var(--muted); border: 1px solid var(--border); }
+  .cloud-pill.sync { background: var(--primary-soft); color: var(--primary-text); }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 600;
+    background: var(--text); color: var(--shell-bg);
+    padding: 10px 16px; border-radius: 10px;
+    font-family: 'Outfit'; font-size: 0.78rem; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    opacity: 0; transform: translateY(10px);
+    transition: all 0.25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 1180px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } .grid-3 { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .zk-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) {
+    body { padding: 8px; }
+    .shell { flex-direction: column; border-radius: 18px; }
+    .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 12px; flex-direction: row; align-items: center; overflow-x: auto; }
+    .menu { flex-direction: row; padding-bottom: 4px; gap: 4px; }
+    .menu a { white-space: nowrap; padding: 8px 11px; font-size: 0.76rem; }
+    .brand-sub, .sidebar-footer { display: none; }
+    .main { padding: 14px; }
+    .grid-4, .grid-2 { grid-template-columns: 1fr; }
+    .perfil-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">B</div>
+      <div>
+        <div class="brand-name">BrenaMente</div>
+        <div class="brand-sub">Estudos & Aprovação</div>
+      </div>
+    </div>
+    <nav class="menu">
+      <a data-page="dashboard" class="active">📊 Dashboard</a>
+      <a data-page="planejamento">📆 Planejamento</a>
+      <a data-page="ciclos">🔄 Ciclos</a>
+      <a data-page="materias">📚 Matérias</a>
+      <a data-page="tempo">⏱️ Tempo</a>
+      <a data-page="simulados">🎯 Simulados</a>
+      <a data-page="flashcards">🃏 Flashcards</a>
+      <a data-page="zettel">🧠 Zettelkasten</a>
+      <a data-page="perfil">👤 Perfil</a>
+    </nav>
+    <div class="sidebar-footer">
+      <strong>Plano de 100 dias</strong>
+      Seg a Sáb · 3h/dia · Dom = simulado + revisão<br>
+      <span style="color:var(--primary-text);font-weight:700">Bancários 80% · Port 10% · Mat 10%</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="greeting">
+        <h1 id="greetingTitle">Bom dia, Brena! 👋</h1>
+        <p id="greetingSub">Seu plano de 100 dias está pronto</p>
+      </div>
+      <div class="countdown">
+        <div class="cd-icon">📅</div>
+        <div class="cd-info">
+          <div class="cd-title" id="cdTitle">Plano de 100 dias</div>
+          <div class="cd-date" id="cdDate">—</div>
+          <div class="cd-bar"><div id="cdBar" style="width:0%"></div></div>
+        </div>
+        <div class="cd-days" id="cdDays">—</div>
+      </div>
+      <div class="top-actions">
+        <span id="cloudStatusPill" class="cloud-pill off" title="Status da nuvem">📴 Local</span>
+        <button class="btn-primary-pill" onclick="goPage('tempo')">+ Tempo</button>
+        <button class="icon-btn" onclick="toggleTheme()" id="themeBtn" title="Modo noturno">🌙</button>
+        <button class="btn ghost" onclick="exportarDados()" title="Exportar backup (JSON)" style="padding:7px 12px; font-size:0.78rem; font-weight:600">💾 Backup</button>
+        <button class="icon-btn" onclick="document.getElementById('importFile').click()" title="Importar backup">⬆️</button>
+        <input type="file" id="importFile" hidden accept=".json" onchange="importarDados()">
+        <div class="profile-chip" onclick="goPage('perfil')">
+          <div class="avatar" id="topAvatar">B</div>
+          <div class="chip-info">
+            <div class="chip-name" id="topName">Brena</div>
+            <div class="chip-role" id="topRole">Analista Bancário</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="backupBanner" class="backup-banner hidden">
+      ⚠️ <span id="backupBannerText">Faça um backup.</span>
+      <button class="btn small" onclick="exportarDados()">💾 Salvar backup agora</button>
+      <button class="btn small ghost" onclick="dismissBackupBanner()">Depois</button>
+    </div>
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <section class="page active" id="page-dashboard">
+      <div class="grid-4">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Horas na Semana</span><span class="card-tag">Seg–Dom</span></div>
+          <div><div class="kpi-big" id="weekHours">0h</div><div class="kpi-sub" id="weekMetaInfo">Meta: 21h/semana</div></div>
+          <canvas id="miniLineChart" height="68"></canvas>
+        </div>
+        <div class="card card-featured">
+          <div class="card-header"><span class="card-title">Plano de 100 dias</span><span class="card-tag" id="featuredDayTag">Dia 1</span></div>
+          <div class="featured-desc">Ciclo semanal com <strong>Bancários, Português e Matemática</strong>. Domingo é dia de simulado e revisão.</div>
+          <div class="featured-stat" id="featuredProgress">0% finalizado</div>
+          <div class="featured-desc" id="featuredTopicos">0 de 0 tópicos finalizados</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Aproveitamento Geral</span><span class="kpi-trend" id="trendBadge">0 acertos</span></div>
+          <div><div class="kpi-big" id="taxaAcertoGeral">0%</div><div class="kpi-sub" id="totalQuestoesInfo">0 questões no total</div></div>
+          <canvas id="miniAreaChart" height="68"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Progresso por Matéria</span><span class="card-tag">3 Matérias</span></div>
+          <div id="dashboardMateriasProgress"></div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Painel da Candidata</span><span class="card-tag">Resumo</span></div>
+          <div class="flex" style="margin-top:2px">
+            <div class="avatar" id="dashAvatar" style="width:42px;height:42px;font-size:1rem">B</div>
+            <div>
+              <div style="font-family:'Outfit';font-weight:800;font-size:0.9rem" id="dashPerfilNome">Brena</div>
+              <div class="muted" id="dashPerfilConcurso">Analista Bancário — BNB</div>
+            </div>
+          </div>
+          <div class="info-grid">
+            <div class="info-box"><small>Básicos (20%)</small><strong>Mín. 10 / 20 pts</strong></div>
+            <div class="info-box"><small>Específicos (80%)</small><strong>Mín. 40 / 80 pts</strong></div>
+            <div class="info-box"><small>Nota total</small><strong>Mín. 50 / 100 pts</strong></div>
+            <div class="info-box"><small>Simulados feitos</small><strong id="dashSimQtd">0</strong></div>
+            <div class="info-box"><small>Média simulados</small><strong id="dashSimMedia">—</strong></div>
+            <div class="info-box"><small>Em revisar</small><strong id="dashEmRevisar">0 tópicos</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Questões por Dia</span><span class="card-tag">Últimos 7 dias</span></div>
+          <canvas id="mainBarChart" height="150"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Para Revisar</span><span class="card-tag">Kanban</span></div>
+          <div id="dashboardRevisoes" style="display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PLANEJAMENTO ==================== -->
+    <section class="page" id="page-planejamento">
+      <div class="section-box">
+        <div class="section-head">
+          <h2>📆 Planejamento Semanal</h2>
+          <div class="flex">
+            <div class="view-toggle" id="viewTogglePlan">
+              <button data-view="dias" class="active">📅 Dias</button>
+              <button data-view="kanban">🗂️ Kanban</button>
+            </div>
+            <button class="btn small orange" onclick="remanejarSemana(currentWeekIdx)" title="Redistribui pendências dos dias sem estudo">↪ Remanejar pendências</button>
+            <button class="btn small green" onclick="abrirModalNovoTopico()">+ Tópico</button>
+            <button class="btn small ghost" onclick="regenerarPlano()">🪄 Regerar plano</button>
+          </div>
+        </div>
+        <div class="subtabs" id="weekSubtabs"></div>
+      </div>
+      <div id="planDiasView"></div>
+      <div id="planKanbanView" class="hidden"></div>
+    </section>
+
+    <!-- ==================== CICLOS ==================== -->
+    <section class="page" id="page-ciclos">
+      <div class="grid-3" style="margin-bottom: 14px">
+        <div class="card"><div class="card-title">🏦 Conhecimentos Bancários</div><div class="kpi-big" style="color: var(--banc); font-size:1.5rem">80%</div><div class="kpi-sub">40 questões · 2,0 pts · 80 pontos</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:80%; background: var(--banc)"></div></div></div>
+        <div class="card"><div class="card-title">📘 Língua Portuguesa</div><div class="kpi-big" style="color: var(--port); font-size:1.5rem">10%</div><div class="kpi-sub">10 questões · 1,0 pt · 10 pontos</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:10%; background: var(--port)"></div></div></div>
+        <div class="card"><div class="card-title">📐 Matemática / RLM</div><div class="kpi-big" style="color: var(--mat); font-size:1.5rem">10%</div><div class="kpi-sub">10 questões · 1,0 pt · 10 pontos</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" style="width:10%; background: var(--mat)"></div></div></div>
+      </div>
+      <div class="section-box" style="margin-bottom: 14px"><div class="section-head"><h2>🎯 Ciclo Semanal</h2></div><div id="cicloSemanalTable" style="overflow-x:auto"></div></div>
+      <div class="section-box" style="margin-bottom: 14px"><div class="section-head"><h2>📊 Distribuição por Nível de Incidência</h2></div><div id="cicloIncidenciaTable" style="overflow-x:auto"></div></div>
+      <div class="section-box"><div class="section-head"><h2>🗓️ Cronograma Geral dos 100 dias</h2></div><div id="cicloCronograma" style="overflow-x:auto"></div></div>
+    </section>
+
+    <!-- ==================== MATÉRIAS & KANBAN ==================== -->
+    <section class="page" id="page-materias">
+      <div class="grid-4" style="margin-bottom: 14px">
+        <div class="card"><div class="card-title">Progresso total</div><div class="kpi-big" id="matProgressTotal">0%</div><div class="kpi-sub" id="matProgressTotalSub">0 / 0 tópicos</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" id="matProgressTotalBar" style="width:0%"></div></div></div>
+        <div class="card"><div class="card-title" style="color:var(--banc)">🏦 Bancários</div><div class="kpi-big" id="matProgressBanc">0%</div><div class="kpi-sub" id="matProgressBancSub">0 / 0</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" id="matProgressBancBar" style="width:0%; background: var(--banc)"></div></div></div>
+        <div class="card"><div class="card-title" style="color:var(--port)">📘 Português</div><div class="kpi-big" id="matProgressPort">0%</div><div class="kpi-sub" id="matProgressPortSub">0 / 0</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" id="matProgressPortBar" style="width:0%; background: var(--port)"></div></div></div>
+        <div class="card"><div class="card-title" style="color:var(--mat)">📐 Matemática</div><div class="kpi-big" id="matProgressMat">0%</div><div class="kpi-sub" id="matProgressMatSub">0 / 0</div><div class="bar-track" style="margin-top:6px"><div class="bar-fill" id="matProgressMatBar" style="width:0%; background: var(--mat)"></div></div></div>
+      </div>
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="flex" style="gap: 8px">
+          <select id="filtroMateria" onchange="renderKanbanMaterias()"><option value="all">Todas as matérias</option><option value="Conhecimentos Bancários">🏦 Conhecimentos Bancários</option><option value="Língua Portuguesa">📘 Língua Portuguesa</option><option value="Matemática / RLM">📐 Matemática / RLM</option></select>
+          <select id="filtroIncidencia" onchange="renderKanbanMaterias()"><option value="all">Todas as incidências</option><option value="Alta">🔴 Alta</option><option value="Média">🟡 Média</option><option value="Baixa">⚪ Baixa</option></select>
+          <input type="text" id="filtroBusca" placeholder="Buscar tópico..." oninput="renderKanbanMaterias()" style="flex:1; min-width:180px">
+        </div>
+      </div>
+      <div class="kanban" id="kanbanMaterias"></div>
+    </section>
+
+    <!-- ==================== TEMPO ==================== -->
+    <section class="page" id="page-tempo">
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="section-head"><h2>⏱️ Registrar Tempo de Estudo</h2></div>
+        <p class="muted" style="margin-bottom:10px">Use este formulário para registrar qualquer tempo estudado — inclusive o que você cronometrou <strong>no celular ou em outro app</strong>. Basta digitar o tempo em <code>HH:MM</code>.</p>
+        <div class="grid-4" style="margin-bottom: 10px">
+          <div><label>Data</label><input type="date" id="tpData" style="width:100%"></div>
+          <div><label>Matéria</label><select id="tpMateria" style="width:100%"><option value="Conhecimentos Bancários">🏦 Conhecimentos Bancários</option><option value="Língua Portuguesa">📘 Língua Portuguesa</option><option value="Matemática / RLM">📐 Matemática / RLM</option></select></div>
+          <div><label>Tempo (HH:MM) — manual ou externo</label><input type="text" id="tpTempo" placeholder="02:30" maxlength="5" style="width:100%"></div>
+          <div><label>Fonte</label><select id="tpFonte" style="width:100%"><option value="manual">✏️ Manual</option><option value="celular">📱 App externo (celular)</option><option value="site">⏱️ Cronômetro do site</option></select></div>
+        </div>
+        <div class="grid-4" style="margin-bottom: 10px">
+          <div><label>Questões respondidas</label><input type="number" id="tpQuestoes" min="0" placeholder="20" style="width:100%"></div>
+          <div><label>Erros</label><input type="number" id="tpErros" min="0" placeholder="4" style="width:100%"></div>
+          <div><label>Tópico (opcional)</label><select id="tpTopico" style="width:100%"><option value="0">— nenhum —</option></select></div>
+          <div><label>Observação (opcional)</label><input type="text" id="tpObs" placeholder="Ex: cap. 3" style="width:100%"></div>
+        </div>
+        <button class="btn green" onclick="registrarTempo()">Salvar registro</button>
+      </div>
+
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="section-head"><h2>📥 Importar vários registros (lote)</h2></div>
+        <p class="muted" style="margin-bottom:10px">Cole uma linha por registro, usando <code>;</code> para separar os campos:</p>
+        <pre style="background:var(--input-bg); padding:9px; border-radius:8px; font-size:0.72rem; overflow-x:auto; margin-bottom:8px; border:1px solid var(--border)">Data;Matéria;HH:MM;Questões;Erros;Observação
+2026-12-18;Conhecimentos Bancários;02:30;20;4;App celular
+2026-12-19;Língua Portuguesa;01:15;10;2;cronômetro do celular</pre>
+        <textarea id="tpLote" placeholder="Cole aqui as linhas..." style="width:100%;min-height:100px;font-family:monospace;font-size:0.78rem"></textarea>
+        <button class="btn green mt-8" onclick="importarTempoLote()">Importar lote</button>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 14px">
+        <div class="card"><div class="card-title">Total estudado</div><div class="kpi-big" id="tpTotalTempo">00:00</div><div class="kpi-sub">todas as matérias</div></div>
+        <div class="card"><div class="card-title">Total de questões</div><div class="kpi-big" id="tpTotalQuestoes">0</div><div class="kpi-sub" id="tpTotalErros">0 erros</div></div>
+        <div class="card"><div class="card-title">Aproveitamento geral</div><div class="kpi-big" id="tpTotalPct">—</div><div class="kpi-sub">regra 70/80/81</div></div>
+        <div class="card"><div class="card-title">Registros</div><div class="kpi-big" id="tpTotalRegistros">0</div><div class="kpi-sub">dias lançados</div></div>
+      </div>
+      <div class="section-box"><div class="section-head"><h2>📜 Histórico</h2></div><div id="tpHorarioTable" style="overflow-x:auto"></div></div>
+    </section>
+
+    <!-- ==================== SIMULADOS ==================== -->
+    <section class="page" id="page-simulados">
+      <div class="grid-4" style="margin-bottom: 14px">
+        <div class="card"><div class="card-title">Simulados feitos</div><div class="kpi-big" id="simKpiQtd">0</div><div class="kpi-sub" id="simKpiHoras">0h de simulado</div></div>
+        <div class="card"><div class="card-title">Média de pontos</div><div class="kpi-big" id="simKpiMedia">—</div><div class="kpi-sub">Nota de 0 a 100</div></div>
+        <div class="card"><div class="card-title">Melhor nota</div><div class="kpi-big" id="simKpiMelhor">—</div><div class="kpi-sub" id="simKpiMelhorNome">—</div></div>
+        <div class="card"><div class="card-title">Questões em simulados</div><div class="kpi-big" id="simKpiQuestoes">0</div><div class="kpi-sub" id="simKpiAcertos">0 acertos</div></div>
+      </div>
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="section-head"><h2>➕ Registrar Novo Simulado</h2></div>
+        <div class="grid-4" style="margin-bottom: 10px">
+          <div><label>Nome</label><input type="text" id="simNome" placeholder="Ex: Simulado 01" style="width:100%"></div>
+          <div><label>Data</label><input type="date" id="simData" style="width:100%"></div>
+          <div><label>Tempo total (min)</label><input type="number" id="simMinutos" min="1" placeholder="Ex: 240" style="width:100%" oninput="previewSimulado()"></div>
+          <div><label>Observação</label><input type="text" id="simObs" placeholder="Banca / local" style="width:100%"></div>
+        </div>
+        <div class="grid-3" style="margin-bottom: 10px">
+          <div class="card"><div class="card-title" style="color:var(--port)">📘 Língua Portuguesa (1,0)</div><label>Total</label><input type="number" id="simPortTotal" value="10" min="0" style="width:100%;margin-bottom:6px" oninput="previewSimulado()"><label>Acertos</label><input type="number" id="simPortAcertos" value="0" min="0" style="width:100%" oninput="previewSimulado()"></div>
+          <div class="card"><div class="card-title" style="color:var(--mat)">📐 Matemática / RLM (1,0)</div><label>Total</label><input type="number" id="simMatTotal" value="10" min="0" style="width:100%;margin-bottom:6px" oninput="previewSimulado()"><label>Acertos</label><input type="number" id="simMatAcertos" value="0" min="0" style="width:100%" oninput="previewSimulado()"></div>
+          <div class="card"><div class="card-title" style="color:var(--banc)">🏦 Conhecimentos Bancários (2,0)</div><label>Total</label><input type="number" id="simBancTotal" value="40" min="0" style="width:100%;margin-bottom:6px" oninput="previewSimulado()"><label>Acertos</label><input type="number" id="simBancAcertos" value="0" min="0" style="width:100%" oninput="previewSimulado()"></div>
+        </div>
+        <div id="simPreview" style="background:var(--primary-soft); color:var(--primary-text); border-radius:10px; padding:11px; font-family:'Outfit'; font-size:0.8rem; font-weight:600; display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-bottom:10px">Preencha os acertos para ver a prévia da nota.</div>
+        <button class="btn green" onclick="salvarSimulado()">Salvar simulado</button>
+      </div>
+      <div class="section-box"><div class="section-head"><h2>📜 Histórico de Simulados</h2></div><div id="simuladosContainer" style="overflow-x:auto"></div></div>
+    </section>
+
+    <!-- ==================== FLASHCARDS ==================== -->
+    <section class="page" id="page-flashcards">
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="section-head"><h2>🃏 Criar Flashcard</h2></div>
+        <div class="grid-2">
+          <div>
+            <label>Matéria</label>
+            <input type="text" id="fcMateria" placeholder="Ex: Conhecimentos Bancários" style="width:100%">
+            <label style="margin-top:8px">Frente (Pergunta / O que errei)</label>
+            <textarea id="fcFrente" placeholder="Ex: Qual a diferença entre CDB e RDB?" style="width:100%;min-height:70px"></textarea>
+          </div>
+          <div>
+            <label>Verso (Resposta / Explicação)</label>
+            <textarea id="fcVerso" placeholder="Escreva a resposta correta e o motivo do erro..." style="width:100%;min-height:115px"></textarea>
+          </div>
+        </div>
+        <button class="btn green mt-8" onclick="adicionarFlashcard()">Salvar flashcard</button>
+      </div>
+      <div class="section-box"><div class="section-head"><h2>📚 Meus Flashcards</h2></div><div id="flashcardsContainer"></div></div>
+    </section>
+
+    <!-- ==================== ZETTELKASTEN ==================== -->
+    <section class="page" id="page-zettel">
+      <div class="zk-layout">
+        <aside class="section-box">
+          <div class="flex" style="justify-content:space-between;margin-bottom:10px">
+            <h2 style="font-family:'Outfit';font-size:0.92rem">📑 Notas</h2>
+            <button class="btn small green" onclick="novaNotaZK()">+ Nova</button>
+          </div>
+          <input type="text" id="zkSearch" placeholder="Buscar notas..." oninput="renderZKList()" style="width:100%;margin-bottom:10px">
+          <div id="zkNotesList" style="max-height:520px;overflow-y:auto"></div>
+        </aside>
+        <section class="section-box zk-editor-panel">
+          <div class="flex" style="justify-content:space-between;margin-bottom:6px">
+            <span class="badge purple">Página estilo Notion + Zettelkasten</span>
+            <div class="flex">
+              <span id="zkSaveStatus" class="muted" style="font-size:0.7rem">Salvo ✓</span>
+              <button class="btn small red" onclick="excluirNotaAtual()">Excluir</button>
+            </div>
+          </div>
+          <input type="text" id="zkTitleInput" class="zk-title-input" placeholder="Sem título" oninput="zkOnInput()">
+          <div class="flex" style="margin-bottom:10px"><input type="text" id="zkTagsInput" placeholder="Tags separadas por vírgula" oninput="zkOnInput()" style="flex:1;min-width:220px"></div>
+          <div class="zk-toolbar">
+            <button onmousedown="event.preventDefault()" onclick="zkCmd('bold')"><b>B</b></button>
+            <button onmousedown="event.preventDefault()" onclick="zkCmd('italic')"><i>I</i></button>
+            <button onmousedown="event.preventDefault()" onclick="zkCmd('formatBlock','H2')">H2</button>
+            <button onmousedown="event.preventDefault()" onclick="zkCmd('insertUnorderedList')">• Lista</button>
+            <button onmousedown="event.preventDefault()" onclick="zkCmd('formatBlock','BLOCKQUOTE')">❝ Citação</button>
+            <button onmousedown="event.preventDefault()" onclick="zkInsertWikilink()">[[ Linkar nota ]]</button>
+          </div>
+          <div id="zkEditor" class="zk-editor" contenteditable="true" oninput="zkOnInput()" spellcheck="true"></div>
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border)">
+            <div style="font-family:'Outfit';font-size:0.74rem;font-weight:700;color:var(--muted);margin-bottom:7px">🔗 Links e Backlinks</div>
+            <div id="zkLinksPanel" class="flex"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== PERFIL ==================== -->
+    <section class="page" id="page-perfil">
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="section-head"><h2>👤 Perfil de Estudos</h2></div>
+        <div class="perfil-grid">
+          <div style="text-align:center">
+            <div class="avatar-big" id="avatarPreview">B</div>
+            <input type="file" id="avatarInput" accept="image/*" onchange="uploadAvatar()" style="font-size:0.7rem;width:100%">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div><label>Seu nome</label><input type="text" id="perfilNome" value="Brena" style="width:100%"></div>
+            <div><label>Cargo / Concurso alvo</label><input type="text" id="perfilConcurso" value="Analista Bancário — BNB" style="width:100%"></div>
+            <div><label>Meta diária (minutos)</label><input type="number" id="perfilMeta" value="180" min="0" style="width:100%"></div>
+            <button class="btn green" onclick="salvarPerfil()" style="width:fit-content">Salvar perfil</button>
+          </div>
+        </div>
+      </div>
+      <div class="section-box" style="margin-bottom: 14px">
+        <div class="section-head"><h2>☁️ Conta e Sincronização</h2></div>
+        <div id="cloudAccountBox"></div>
+      </div>
+      <div class="section-box"><div class="section-head"><h2>📊 Estatísticas Gerais</h2></div><div class="grid-4" id="perfilStats"></div></div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// =====================================================================
+// ==== CONFIGURAÇÃO SUPABASE — SUBSTITUA PELOS SEUS DADOS =============
+// =====================================================================
+const SUPABASE_URL = 'https://brasuwuxxtdptlcpdjqm.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_EImslDE3Ey75P_4u7Rv8gQ_dLWXJUU2';
+
+// ==================== UTIL ====================
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function isoDate(d) { const y = d.getFullYear(); const m = String(d.getMonth()+1).padStart(2,'0'); const day = String(d.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`; }
+function hojeISO() { return isoDate(new Date()); }
+function formatDateBR(iso) { if (!iso) return '—'; const p = iso.split('-'); if (p.length < 3) return iso; return `${p[2]}/${p[1]}`; }
+function stripHtml(html) { const div = document.createElement('div'); div.innerHTML = html || ''; return div.textContent || div.innerText || ''; }
+function formatTempoMin(min) { min = Math.round(min || 0); const h = Math.floor(min/60); const m = min % 60; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`; }
+function parseTempo(str) { if (!str) return 0; const m = String(str).match(/^(\d{1,2}):(\d{2})$/); if (!m) return 0; return Number(m[1])*60 + Number(m[2]); }
+function pctClass(pct) { if (pct < 70) return 'pct-red'; if (pct <= 80) return 'pct-yellow'; return 'pct-green'; }
+function getWeekDays(ref) { const d = ref ? new Date(ref) : new Date(); const dow = d.getDay(); const mon = new Date(d); mon.setDate(d.getDate() - ((dow+6)%7)); const arr = []; for (let i=0; i<7; i++) { const x = new Date(mon); x.setDate(mon.getDate()+i); arr.push(isoDate(x)); } return arr; }
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ==================== PLANO 100 DIAS ====================
+const PLAN_START = '2026-12-21';
+const PLAN_DAYS = 100;
+function getPlanDates() { const start = new Date(PLAN_START + 'T00:00:00'); const arr = []; for (let i=0; i<PLAN_DAYS; i++) { const d = new Date(start); d.setDate(start.getDate()+i); arr.push(isoDate(d)); } return arr; }
+function getPlanEnd() { const dates = getPlanDates(); return dates[dates.length - 1]; }
+function getWeekGroups() { const dates = getPlanDates(); const weeks = []; let current = null; dates.forEach((d) => { const dow = new Date(d + 'T00:00:00').getDay(); if (dow === 1 || !current) { current = { index: weeks.length + 1, days: [] }; weeks.push(current); } current.days.push(d); }); return weeks; }
+
+// ==================== EDITAL ====================
+function getEdital() {
+  const arr = [];
+  function add(m, c, p, t, i) { arr.push({ materia: m, categoria: c, peso: p, topico: t, incidencia: i }); }
+  const P = 'Língua Portuguesa', CB = 'Conhecimentos Básicos';
+  add(P, CB, 10, '1. Compreensão e interpretação de textos de gêneros variados.', 'Alta');
+  add(P, CB, 10, '2. Reconhecimento de tipos e gêneros textuais.', 'Média');
+  add(P, CB, 10, '3. Domínio da ortografia oficial.', 'Média');
+  add(P, CB, 10, '4. Domínio dos mecanismos de coesão textual.', 'Alta');
+  add(P, CB, 10, '4.1 Emprego de elementos de referenciação, substituição, repetição e conectores.', 'Alta');
+  add(P, CB, 10, '4.2 Emprego de tempos e modos verbais.', 'Média');
+  add(P, CB, 10, '5. Domínio da estrutura morfossintática do período.', 'Alta');
+  add(P, CB, 10, '5.1 Emprego das classes de palavras.', 'Alta');
+  add(P, CB, 10, '5.2 Relações de coordenação entre orações e termos da oração.', 'Média');
+  add(P, CB, 10, '5.3 Relações de subordinação entre orações e termos da oração.', 'Alta');
+  add(P, CB, 10, '5.4 Emprego dos sinais de pontuação.', 'Alta');
+  add(P, CB, 10, '5.5 Concordância verbal e nominal.', 'Alta');
+  add(P, CB, 10, '5.6 Regência verbal e nominal.', 'Alta');
+  add(P, CB, 10, '5.7 Emprego do sinal indicativo de crase.', 'Média');
+  add(P, CB, 10, '5.8 Colocação dos pronomes átonos.', 'Média');
+  add(P, CB, 10, '6. Reescrita de frases e parágrafos do texto.', 'Alta');
+  add(P, CB, 10, '6.1 Significação das palavras.', 'Média');
+  add(P, CB, 10, '6.2 Substituição de palavras ou trechos de texto.', 'Média');
+  add(P, CB, 10, '6.3 Reorganização da estrutura de orações e períodos do texto.', 'Média');
+  add(P, CB, 10, '6.4 Reescrita de textos de diferentes gêneros e níveis de formalidade.', 'Média');
+
+  const M = 'Matemática / RLM';
+  add(M, CB, 10, '1.1 Números reais: operações (adição, subtração, multiplicação, divisão, radiciação e potenciação).', 'Baixa');
+  add(M, CB, 10, '1.2 Números reais: expressões numéricas.', 'Baixa');
+  add(M, CB, 10, '1.3 Números reais: múltiplos, divisores, MDC e MMC.', 'Baixa');
+  add(M, CB, 10, '1.4 Números reais: problemas.', 'Média');
+  add(M, CB, 10, '2.1 Proporcionalidade: razões e proporções.', 'Alta');
+  add(M, CB, 10, '2.2 Proporcionalidade: divisão em partes diretamente e inversamente proporcionais.', 'Média');
+  add(M, CB, 10, '2.3 Proporcionalidade: médias aritmética, geométrica e ponderada.', 'Média');
+  add(M, CB, 10, '2.4 Proporcionalidade: regras de três simples e composta.', 'Alta');
+  add(M, CB, 10, '2.5 Proporcionalidade: porcentagem.', 'Alta');
+  add(M, CB, 10, '2.6 Proporcionalidade: problemas.', 'Alta');
+  add(M, CB, 10, '3.1 Funções, equações e inequações de 1º grau.', 'Média');
+  add(M, CB, 10, '3.2 Funções, equações e inequações de 2º grau.', 'Média');
+  add(M, CB, 10, '3.3 Funções, equações e inequações exponenciais.', 'Baixa');
+  add(M, CB, 10, '3.4 Funções, equações e inequações logarítmicas.', 'Baixa');
+  add(M, CB, 10, '4. Sistemas lineares.', 'Baixa');
+  add(M, CB, 10, '5.1 Análise combinatória: princípios fundamentais de contagem.', 'Média');
+  add(M, CB, 10, '5.2 Análise combinatória: arranjos, permutações, combinações e binômio de Newton.', 'Média');
+  add(M, CB, 10, '5.3 Probabilidade: cálculo de probabilidades.', 'Média');
+  add(M, CB, 10, '6.1 Matemática financeira: juros simples e compostos — capitalização e descontos.', 'Alta');
+  add(M, CB, 10, '6.2 Matemática financeira: taxas de juros (nominal, efetiva, equivalentes, proporcionais, real e aparente).', 'Alta');
+  add(M, CB, 10, '6.3 Matemática financeira: planos ou sistemas de amortização de empréstimos e financiamentos.', 'Alta');
+  add(M, CB, 10, '6.4 Matemática financeira: custo real efetivo de operações de financiamento, empréstimo e investimento.', 'Média');
+  add(M, CB, 10, '6.5 Matemática financeira: taxas de retorno.', 'Média');
+  add(M, CB, 10, '1.5 Operações com frações e decimais.', 'Baixa');
+  add(M, CB, 10, '2.7 Grandezas direta e inversamente proporcionais.', 'Média');
+  add(M, CB, 10, '3.5 Leitura e interpretação de gráficos e tabelas.', 'Média');
+  add(M, CB, 10, '5.4 Noções de probabilidade condicional.', 'Baixa');
+  add(M, CB, 10, '6.6 Descontos comerciais e racionais.', 'Média');
+  add(M, CB, 10, '6.7 Equivalência de capitais.', 'Média');
+
+  const B = 'Conhecimentos Bancários', CE = 'Conhecimentos Específicos';
+  add(B, CE, 80, '1.1 Instituições do Sistema Financeiro Nacional — tipos, finalidades e atuação.', 'Alta');
+  add(B, CE, 80, '1.2 Banco Central do Brasil e Conselho Monetário Nacional — funções e atividades.', 'Alta');
+  add(B, CE, 80, '1.3 Instituições Financeiras Oficiais Federais — papel e atuação.', 'Alta');
+  add(B, CE, 80, '2.1 Cadastro de pessoas físicas.', 'Média');
+  add(B, CE, 80, '2.2.1 Cadastro de pessoas jurídicas: tipos e constituição das pessoas.', 'Média');
+  add(B, CE, 80, '2.2.2 Cadastro de pessoas jurídicas: composição societária/acionária.', 'Baixa');
+  add(B, CE, 80, '2.2.3 Cadastro de pessoas jurídicas: forma de tributação.', 'Baixa');
+  add(B, CE, 80, '2.2.4 Cadastro de pessoas jurídicas: mandatos e procurações.', 'Baixa');
+  add(B, CE, 80, '2.3.1 Fundamentos do crédito: conceito de crédito.', 'Alta');
+  add(B, CE, 80, '2.3.2 Fundamentos do crédito: elementos do crédito.', 'Alta');
+  add(B, CE, 80, '2.3.3 Fundamentos do crédito: requisitos do crédito.', 'Alta');
+  add(B, CE, 80, '2.4.1 Riscos da atividade bancária: risco de crédito.', 'Alta');
+  add(B, CE, 80, '2.4.2 Riscos da atividade bancária: risco de mercado.', 'Média');
+  add(B, CE, 80, '2.4.3 Riscos da atividade bancária: risco operacional.', 'Média');
+  add(B, CE, 80, '2.4.4 Riscos da atividade bancária: risco sistêmico.', 'Média');
+  add(B, CE, 80, '2.4.5 Riscos da atividade bancária: risco de liquidez.', 'Média');
+  add(B, CE, 80, '2.5.1 Principais variáveis relacionadas ao risco de crédito: clientes.', 'Média');
+  add(B, CE, 80, '2.5.2 Principais variáveis relacionadas ao risco de crédito: operação.', 'Média');
+  add(B, CE, 80, '2.6 Tipos de operações de crédito bancário (empréstimos, descontos, financiamentos e adiantamentos).', 'Alta');
+  add(B, CE, 80, '2.7.1 Operações de Crédito Geral: crédito pessoal e Crédito Direto ao Consumidor (CDC).', 'Alta');
+  add(B, CE, 80, '2.7.2 Operações de Crédito Geral: desconto de duplicatas, notas promissórias e cheques pré-datados.', 'Alta');
+  add(B, CE, 80, '2.7.3 Operações de Crédito Geral: contas garantidas.', 'Média');
+  add(B, CE, 80, '2.7.4 Operações de Crédito Geral: capital de giro.', 'Alta');
+  add(B, CE, 80, '2.7.5 Operações de Crédito Geral: cartão de crédito.', 'Média');
+  add(B, CE, 80, '2.7.6 Operações de Crédito Geral: microcrédito urbano.', 'Média');
+  add(B, CE, 80, '2.8.1.1 Crédito Rural: conceito, beneficiários, preceitos e funções básicas.', 'Alta');
+  add(B, CE, 80, '2.8.1.2 Crédito Rural: finalidades (investimento, custeio e comercialização).', 'Alta');
+  add(B, CE, 80, '2.8.1.3 Crédito Rural — PRONAF: base legal, finalidades, beneficiários, destinação e condições.', 'Alta');
+  add(B, CE, 80, '2.8.2 Crédito industrial, agroindustrial, comércio e serviços: conceito, finalidades e beneficiários.', 'Média');
+  add(B, CE, 80, '2.9.1 Fundo Constitucional de Financiamento do Nordeste (FNE): base legal, finalidades, regras, administração.', 'Alta');
+  add(B, CE, 80, '2.9.2 BNDES/FINAME: base legal, finalidade, regras, forma de atuação.', 'Alta');
+  add(B, CE, 80, '2.9.3 Fundo de Amparo ao Trabalhador (FAT): base legal, finalidades, regras, forma de atuação.', 'Média');
+  add(B, CE, 80, '2.10 Microfinanças: base legal, finalidade, forma de atuação.', 'Média');
+  add(B, CE, 80, '3.1 Conta corrente: abertura, manutenção, encerramento, pagamento, devolução de cheques e CCF.', 'Alta');
+  add(B, CE, 80, '3.2 Depósitos à vista.', 'Alta');
+  add(B, CE, 80, '3.3 Depósitos a prazo (CDB e RDB).', 'Alta');
+  add(B, CE, 80, '3.4 Fundos de Investimentos.', 'Alta');
+  add(B, CE, 80, '3.5 Caderneta de poupança.', 'Média');
+  add(B, CE, 80, '3.6 Títulos de capitalização.', 'Média');
+  add(B, CE, 80, '3.7 Planos de aposentadoria e de previdência privados.', 'Média');
+  add(B, CE, 80, '3.8 Seguros.', 'Média');
+  add(B, CE, 80, '3.9 Convênios de arrecadação/pagamentos (concessionárias, tributos, INSS, folha de pagamento).', 'Baixa');
+  add(B, CE, 80, '3.10 Serviço de Compensação de Cheque e Outros Papéis.', 'Baixa');
+  add(B, CE, 80, '3.11 Cobrança.', 'Baixa');
+  add(B, CE, 80, '3.12 Sistema de Pagamentos Brasileiro (SPB).', 'Média');
+  add(B, CE, 80, '4.1.1 Noções de direito aplicadas às operações de crédito: sujeito e objeto do direito.', 'Média');
+  add(B, CE, 80, '4.1.2 Noções de direito: fato e ato jurídico.', 'Média');
+  add(B, CE, 80, '4.1.3 Contratos: conceito, requisitos, classificação, nominados, compra e venda, empréstimo, sociedade, fiança.', 'Alta');
+  add(B, CE, 80, '4.2.1 Instrumentos de formalização: contratos por instrumento público e particular.', 'Média');
+  add(B, CE, 80, '4.2.2 Instrumentos de formalização: cédulas e notas de crédito.', 'Média');
+  add(B, CE, 80, '4.3.1 Garantias fidejussórias: fiança e aval.', 'Alta');
+  add(B, CE, 80, '4.3.2 Garantias reais: hipoteca e penhor.', 'Alta');
+  add(B, CE, 80, '4.3.3 Garantias: alienação fiduciária de bens móveis.', 'Média');
+  add(B, CE, 80, '4.4 Títulos de Crédito: nota promissória, duplicata e cheque.', 'Alta');
+  add(B, CE, 80, '5. Banco do Nordeste do Brasil S.A.: legislação básica, programas e atuação no desenvolvimento sustentável do Nordeste.', 'Alta');
+  add(B, CE, 80, '6. Ética aplicada: ética, moral, valores e virtudes.', 'Média');
+  add(B, CE, 80, '6.1 Noções de ética empresarial e profissional.', 'Média');
+  add(B, CE, 80, '6.2 A gestão da ética nas empresas públicas e privadas.', 'Média');
+  add(B, CE, 80, '6.3 Código de Conduta Ética e Integridade do BNB.', 'Alta');
+  add(B, CE, 80, '7. Política de Responsabilidade Socioambiental do BNB.', 'Média');
+  add(B, CE, 80, '8. Estratégia ASG (Ambiental, Social e Governança) do BNB.', 'Média');
+  add(B, CE, 80, '9.1 Atualidades do mercado financeiro: bancos na Era Digital.', 'Alta');
+  add(B, CE, 80, '9.2 Internet banking.', 'Média');
+  add(B, CE, 80, '9.3 Mobile banking.', 'Média');
+  add(B, CE, 80, '9.4 Open banking.', 'Alta');
+  add(B, CE, 80, '9.5 Novos modelos de negócios.', 'Média');
+  add(B, CE, 80, '9.6 Fintechs, startups e big techs.', 'Alta');
+  add(B, CE, 80, '9.7 Sistema de bancos sombra (Shadow banking).', 'Baixa');
+  add(B, CE, 80, '9.8 Funções da moeda.', 'Média');
+  add(B, CE, 80, '9.9 O dinheiro na era digital: blockchain, bitcoin e criptomoedas.', 'Média');
+  add(B, CE, 80, '9.10 Marketplace.', 'Baixa');
+  add(B, CE, 80, '9.11 Correspondentes bancários.', 'Média');
+  add(B, CE, 80, '9.12 Arranjos de pagamentos.', 'Média');
+  add(B, CE, 80, '9.13 Sistema de pagamentos instantâneos (PIX).', 'Alta');
+  add(B, CE, 80, '9.14 Segmentação e interações digitais.', 'Baixa');
+  add(B, CE, 80, '9.15 Transformação digital no Sistema Financeiro.', 'Média');
+  add(B, CE, 80, '9.16 Lei Geral de Proteção de Dados (LGPD): Lei nº 13.709/2018.', 'Alta');
+  add(B, CE, 80, '9.17 Legislação anticorrupção: Lei nº 12.846/2013 e Decreto nº 11.129/2022.', 'Média');
+  add(B, CE, 80, '9.18 Segurança cibernética: Resolução CMN nº 4.893/2021.', 'Média');
+  return arr;
+}
+
+// ==================== ESTADO ====================
+const STORAGE_KEY = 'brenamente_v4';
+let state = {
+  theme: 'light',
+  perfil: { nome: 'Brena', concurso: 'Analista Bancário — BNB', metaDiaria: 180, foto: null },
+  topics: [], schedule: {}, tempo: [], simulados: [], flashcards: [], notas: [], added: [],
+  lastBackup: null, backupDismissedDate: null
+};
+let currentPage = 'dashboard';
+let currentWeekIdx = 1;
+let planView = 'dias';
+let kanbanDraggingId = null;
+let editTopicId = null;
+let currentNoteId = null;
+let zkSaveTimer = null;
+let studyState = null;
+
+// ==================== SUPABASE CLIENT ====================
+const SUPABASE_CONFIGURED =
+  SUPABASE_URL && SUPABASE_ANON_KEY &&
+  !SUPABASE_URL.includes('COLE_AQUI') &&
+  !SUPABASE_ANON_KEY.includes('COLE_AQUI');
+
+let sb = null;
+if (SUPABASE_CONFIGURED && window.supabase) {
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+let cloudUser = null;
+let lastCloudUpdate = null;
+let syncTimer = null;
+let syncInProgress = false;
+let applyingRemote = false;
+
+function setCloudPill(status, text) {
+  const el = document.getElementById('cloudStatusPill');
+  if (!el) return;
+  el.className = 'cloud-pill ' + status;
+  el.textContent = text;
+}
+
+function seedTopics() {
+  const edital = getEdital();
+  state.topics = edital.map((t, i) => ({
+    id: 1000 + i, materia: t.materia, categoria: t.categoria, peso: t.peso,
+    topico: t.topico, incidencia: t.incidencia, status: 'iniciado', metodo: 'Questões'
+  }));
+}
+function seedNotaInicial() {
+  if (state.notas.length) return;
+  const now = new Date().toISOString();
+  state.notas.push({
+    id: 1, titulo: 'Bem-vinda ao seu Zettelkasten',
+    conteudo: '<p>Esta é sua página livre no estilo <strong>Notion + Zettelkasten</strong>.</p><h2>Como usar</h2><ul><li>Crie notas atômicas: uma ideia por página.</li><li>Linke notas com <strong>[[Nome da Nota]]</strong>.</li><li>Use tags como <em>bancarios, credito, pronaf</em>.</li></ul><blockquote>Dica: ao errar uma questão, crie uma nota explicando o conceito e linke com outras.</blockquote>',
+    tags: 'zettelkasten, inicio', criadoEm: now, atualizadoEm: now
+  });
+}
+
+function generateSchedule() {
+  const incOrder = { 'Alta': 0, 'Média': 1, 'Baixa': 2 };
+  const byMat = {};
+  state.topics.forEach(t => { if (!byMat[t.materia]) byMat[t.materia] = []; byMat[t.materia].push(t); });
+  Object.keys(byMat).forEach(k => byMat[k].sort((a, b) => incOrder[a.incidencia] - incOrder[b.incidencia]));
+  const idx = { 'Conhecimentos Bancários': 0, 'Língua Portuguesa': 0, 'Matemática / RLM': 0 };
+  function next(m) { const list = byMat[m] || []; if (!list.length) return null; const t = list[idx[m] % list.length]; idx[m]++; return t.id; }
+
+  const restDays = new Set();
+  if (state.schedule) {
+    Object.keys(state.schedule).forEach(d => {
+      if (state.schedule[d] && state.schedule[d].isRest) restDays.add(d);
+    });
+  }
+
+  const dates = getPlanDates();
+  const sched = {};
+  let effectiveDay = 0;
+  dates.forEach((d) => {
+    const dow = new Date(d + 'T00:00:00').getDay();
+    if (dow === 0) { sched[d] = { topics: [], isSunday: true }; return; }
+    if (restDays.has(d)) { sched[d] = { topics: [], isRest: true }; return; }
+    const topics = [];
+    const b1 = next('Conhecimentos Bancários');
+    const b2 = next('Conhecimentos Bancários');
+    if (b1) topics.push(b1);
+    if (b2 && b2 !== b1) topics.push(b2);
+    const dayCycle = effectiveDay % 6;
+    if (dayCycle % 2 === 0) { const p = next('Língua Portuguesa'); if (p) topics.push(p); }
+    else { const m = next('Matemática / RLM'); if (m) topics.push(m); }
+    sched[d] = { topics, isSunday: false };
+    effectiveDay++;
+  });
+  return sched;
+}
+
+function loadLocalState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      state.theme = p.theme || 'light';
+      state.perfil = { ...state.perfil, ...(p.perfil || {}) };
+      state.topics = p.topics || []; state.schedule = p.schedule || {};
+      state.tempo = p.tempo || []; state.simulados = p.simulados || [];
+      state.flashcards = p.flashcards || []; state.notas = p.notas || [];
+      state.added = p.added || [];
+      state.lastBackup = p.lastBackup || null;
+      state.backupDismissedDate = p.backupDismissedDate || null;
+    }
+    if (!state.topics.length) { seedTopics(); state.schedule = generateSchedule(); }
+    if (!Object.keys(state.schedule).length) { state.schedule = generateSchedule(); }
+    seedNotaInicial();
+  } catch (e) { console.warn('Erro ao carregar local:', e); seedTopics(); state.schedule = generateSchedule(); seedNotaInicial(); }
+  document.documentElement.setAttribute('data-theme', state.theme);
+  updateThemeBtn();
+}
+
+function saveLocalState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn('localStorage cheio/erro:', e); }
+}
+
+// Salva local + agenda sync na nuvem
+function saveState() {
+  saveLocalState();
+  if (sb && cloudUser) scheduleCloudSync();
+}
+
+function scheduleCloudSync() {
+  setCloudPill('sync', '☁️ Sincronizando...');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { pushStateToCloud(); }, 900);
+}
+
+async function pushStateToCloud() {
+  if (!sb || !cloudUser || syncInProgress) return;
+  syncInProgress = true;
+  try {
+    const nowIso = new Date().toISOString();
+    const { error } = await sb.from('app_state').upsert({
+      user_id: cloudUser.id,
+      state_data: state,
+      updated_at: nowIso
+    }, { onConflict: 'user_id' });
+    if (error) throw error;
+    lastCloudUpdate = nowIso;
+    setCloudPill('on', '☁️ Nuvem OK');
+  } catch (e) {
+    console.error('Erro ao salvar na nuvem:', e);
+    setCloudPill('off', '⚠️ Erro nuvem');
+  } finally {
+    syncInProgress = false;
+  }
+}
+
+async function pullStateFromCloud(showMsg) {
+  if (!sb || !cloudUser) return false;
+  try {
+    const { data, error } = await sb
+      .from('app_state')
+      .select('state_data, updated_at')
+      .eq('user_id', cloudUser.id)
+      .maybeSingle();
+    if (error) throw error;
+
+    if (!data) {
+      // Primeiro acesso: envia o estado local atual para a nuvem
+      await pushStateToCloud();
+      if (showMsg) showToast('Nuvem inicializada com seus dados locais ✓');
+      return true;
+    }
+
+    const remoteUpdated = data.updated_at;
+    if (lastCloudUpdate && remoteUpdated <= lastCloudUpdate && !showMsg) return false;
+
+    applyingRemote = true;
+    const remote = data.state_data || {};
+    state = {
+      ...state,
+      ...remote,
+      perfil: { ...state.perfil, ...(remote.perfil || {}) }
+    };
+    if (!state.topics || !state.topics.length) { seedTopics(); state.schedule = generateSchedule(); }
+    if (!state.schedule || !Object.keys(state.schedule).length) state.schedule = generateSchedule();
+    seedNotaInicial();
+    lastCloudUpdate = remoteUpdated;
+    saveLocalState();
+    document.documentElement.setAttribute('data-theme', state.theme || 'light');
+    updateThemeBtn();
+    applyingRemote = false;
+
+    renderAll();
+    if (showMsg) showToast('Dados atualizados da nuvem ✓');
+    setCloudPill('on', '☁️ Nuvem OK');
+    return true;
+  } catch (e) {
+    console.error('Erro ao puxar nuvem:', e);
+    setCloudPill('off', '⚠️ Erro nuvem');
+    return false;
+  }
+}
+
+function isUserEditing() {
+  const ae = document.activeElement;
+  if (!ae) return false;
+  const tag = ae.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (ae.isContentEditable) return true;
+  return false;
+}
+
+// Polling suave para sincronizar entre celular e PC
+setInterval(() => {
+  if (!sb || !cloudUser) return;
+  if (document.visibilityState !== 'visible') return;
+  if (isUserEditing() || syncInProgress) return;
+  pullStateFromCloud(false);
+}, 20000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && sb && cloudUser && !isUserEditing()) {
+    pullStateFromCloud(false);
+  }
+});
+
+// ==================== AUTH UI ====================
+function renderAuthOverlay(mode) {
+  document.querySelectorAll('.auth-overlay').forEach(el => el.remove());
+  if (!SUPABASE_CONFIGURED || !sb) return;
+  if (cloudUser) return;
+
+  const isSignUp = mode === 'signup';
+  const overlay = document.createElement('div');
+  overlay.className = 'auth-overlay';
+  overlay.innerHTML = `
+    <div class="auth-card">
+      <div class="brand" style="margin-bottom:14px">
+        <div class="brand-icon">B</div>
+        <div>
+          <div class="brand-name">BrenaMente</div>
+          <div class="brand-sub">Sincronização na nuvem</div>
+        </div>
+      </div>
+      <h2>${isSignUp ? 'Criar conta' : 'Entrar'}</h2>
+      <p>${isSignUp ? 'Crie sua conta para sincronizar seus estudos entre celular e computador.' : 'Entre com seu e-mail e senha para acessar seus dados na nuvem.'}</p>
+      <div id="authMsg" class="auth-msg"></div>
+      <div class="form-row">
+        <label>E-mail</label>
+        <input type="email" id="authEmail" placeholder="seu@email.com" autocomplete="email">
+      </div>
+      <div class="form-row">
+        <label>Senha</label>
+        <input type="password" id="authPass" placeholder="mínimo 6 caracteres" autocomplete="${isSignUp ? 'new-password' : 'current-password'}">
+      </div>
+      <div class="flex" style="margin-top:14px; justify-content:space-between">
+        <button class="btn ghost" onclick="fecharAuthOverlay()">Continuar offline</button>
+        <button class="btn" onclick="submitAuth(${isSignUp ? 'true' : 'false'})">${isSignUp ? 'Criar conta' : 'Entrar'}</button>
+      </div>
+      <div style="margin-top:14px; text-align:center">
+        ${isSignUp
+          ? `<button class="btn small ghost" onclick="renderAuthOverlay('login')">Já tenho conta — Entrar</button>`
+          : `<button class="btn small ghost" onclick="renderAuthOverlay('signup')">Não tenho conta — Criar agora</button>`}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+function fecharAuthOverlay() {
+  document.querySelectorAll('.auth-overlay').forEach(el => el.remove());
+  setCloudPill('off', '📴 Offline');
+}
+
+function showAuthMsg(text, type) {
+  const el = document.getElementById('authMsg');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'auth-msg ' + (type || 'error');
+}
+
+async function submitAuth(isSignUp) {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  if (!email || !pass) { showAuthMsg('Preencha e-mail e senha.', 'error'); return; }
+  if (pass.length < 6) { showAuthMsg('A senha precisa ter ao menos 6 caracteres.', 'error'); return; }
+
+  setCloudPill('sync', '☁️ Conectando...');
+  try {
+    let res;
+    if (isSignUp) {
+      res = await sb.auth.signUp({ email, password: pass });
+      if (res.error) throw res.error;
+      if (!res.data.session) {
+        showAuthMsg('Conta criada! Verifique seu e-mail para confirmar ou desative "Confirm email" no Supabase para entrar direto.', 'ok');
+        return;
+      }
+      cloudUser = res.data.user;
+    } else {
+      res = await sb.auth.signInWithPassword({ email, password: pass });
+      if (res.error) throw res.error;
+      cloudUser = res.data.user;
+    }
+
+    document.querySelectorAll('.auth-overlay').forEach(el => el.remove());
+    setCloudPill('sync', '☁️ Sincronizando...');
+    await pullStateFromCloud(true);
+    if (lastCloudUpdate) {
+      // Se já existia, atualiza a tela
+      renderAll();
+    } else {
+      await pushStateToCloud();
+      renderAll();
+    }
+    setCloudPill('on', '☁️ Nuvem OK');
+    showToast('Conectado à nuvem ✓');
+  } catch (e) {
+    console.error(e);
+    showCloudPillError(e);
+    showAuthMsg('Erro: ' + (e.message || 'verifique e-mail/senha e configuração do Supabase.'), 'error');
+  }
+}
+
+function showCloudPillError(e) {
+  setCloudPill('off', '⚠️ Erro nuvem');
+}
+
+async function logoutCloud() {
+  if (!sb) return;
+  if (!confirm('Sair da conta na nuvem? Seus dados continuam salvos neste dispositivo e na nuvem.')) return;
+  await sb.auth.signOut();
+  cloudUser = null;
+  lastCloudUpdate = null;
+  setCloudPill('off', '📴 Local');
+  renderAll();
+  renderAuthOverlay('login');
+}
+
+async function initCloudAuth() {
+  if (!SUPABASE_CONFIGURED || !sb) {
+    setCloudPill('off', '📴 Local');
+    return;
+  }
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data && data.session && data.session.user) {
+      cloudUser = data.session.user;
+      setCloudPill('sync', '☁️ Sincronizando...');
+      await pullStateFromCloud(false);
+      setCloudPill('on', '☁️ Nuvem OK');
+      renderAll();
+    } else {
+      setCloudPill('off', '🔒 Entrar');
+      renderAuthOverlay('login');
+    }
+
+    sb.auth.onAuthStateChange((event, session) => {
+      if (session && session.user) {
+        cloudUser = session.user;
+        setCloudPill('on', '☁️ Nuvem OK');
+      } else {
+        cloudUser = null;
+        setCloudPill('off', '🔒 Entrar');
+      }
+    });
+  } catch (e) {
+    console.error('Erro auth init:', e);
+    setCloudPill('off', '⚠️ Erro nuvem');
+  }
+}
+
+// ==================== TEMA ====================
+function toggleTheme() { state.theme = state.theme === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', state.theme); updateThemeBtn(); saveState(); renderAll(); }
+function updateThemeBtn() { const b = document.getElementById('themeBtn'); if (b) b.textContent = state.theme === 'dark' ? '☀️' : '🌙'; }
+
+function goPage(p) {
+  if (currentPage === 'zettel' && p !== 'zettel') { syncZKFromDOM(); saveState(); }
+  currentPage = p;
+  document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('active', a.dataset.page === p));
+  document.querySelectorAll('.page').forEach(pg => pg.classList.toggle('active', pg.id === 'page-' + p));
+  renderAll();
+}
+document.querySelectorAll('.menu a').forEach(a => a.addEventListener('click', () => goPage(a.dataset.page)));
+
+function renderHeader() {
+  const h = new Date().getHours();
+  const nome = state.perfil.nome || 'Brena';
+  let s = 'Bom dia'; if (h >= 12 && h < 18) s = 'Boa tarde'; else if (h >= 18 || h < 5) s = 'Boa noite';
+  document.getElementById('greetingTitle').textContent = `${s}, ${nome}! 👋`;
+  document.getElementById('topName').textContent = nome;
+  document.getElementById('topRole').textContent = state.perfil.concurso || 'Analista Bancário';
+  const av = document.getElementById('topAvatar');
+  if (state.perfil.foto) av.innerHTML = `<img src="${state.perfil.foto}" alt="">`; else av.textContent = nome.charAt(0).toUpperCase();
+  const dashNome = document.getElementById('dashPerfilNome'); if (dashNome) dashNome.textContent = nome;
+  const dashConc = document.getElementById('dashPerfilConcurso'); if (dashConc) dashConc.textContent = state.perfil.concurso || 'Analista Bancário';
+  const dashAv = document.getElementById('dashAvatar'); if (dashAv) { if (state.perfil.foto) dashAv.innerHTML = `<img src="${state.perfil.foto}" alt="">`; else dashAv.textContent = nome.charAt(0).toUpperCase(); }
+  const sideIcon = document.querySelector('.brand-icon');
+  if (sideIcon) {
+    if (state.perfil.foto) {
+      sideIcon.innerHTML = `<img src="${state.perfil.foto}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px;display:block">`;
+    } else {
+      sideIcon.textContent = (state.perfil.nome || 'B').charAt(0).toUpperCase();
+    }
+  }
+}
+
+function renderCountdown() {
+  const start = new Date(PLAN_START + 'T00:00:00');
+  const endISO = getPlanEnd();
+  const end = new Date(endISO + 'T00:00:00');
+  const hoje = new Date(hojeISO() + 'T00:00:00');
+  document.getElementById('cdTitle').textContent = 'Plano de 100 dias';
+  document.getElementById('cdDate').textContent = `${formatDateBR(PLAN_START)} → ${formatDateBR(endISO)}`;
+  const dias = Math.ceil((hoje - start) / (1000*60*60*24));
+  if (hoje < start) {
+    const faltam = Math.ceil((start - hoje) / (1000*60*60*24));
+    document.getElementById('cdDays').textContent = `Inicia em ${faltam}d`;
+    document.getElementById('cdBar').style.width = '0%';
+    const fTag = document.getElementById('featuredDayTag'); if (fTag) fTag.textContent = 'Antes do início';
+  } else if (hoje <= end) {
+    const diaAtual = dias + 1;
+    document.getElementById('cdDays').textContent = `Dia ${diaAtual}/100`;
+    document.getElementById('cdBar').style.width = Math.min(100, dias) + '%';
+    const fTag = document.getElementById('featuredDayTag'); if (fTag) fTag.textContent = `Dia ${diaAtual}`;
+  } else {
+    document.getElementById('cdDays').textContent = 'Concluído 🎉';
+    document.getElementById('cdBar').style.width = '100%';
+    const fTag = document.getElementById('featuredDayTag'); if (fTag) fTag.textContent = 'Concluído';
+  }
+}
+
+function calcSimuladoResumo(s) {
+  const pT = s.portTotal || 0, pA = s.portAcertos || 0;
+  const mT = s.matTotal || 0, mA = s.matAcertos || 0;
+  const bT = s.bancTotal || 0, bA = s.bancAcertos || 0;
+  const totalQ = pT + mT + bT, totalA = pA + mA + bA;
+  const erros = totalQ - totalA;
+  const pontos = pA * 1.0 + mA * 1.0 + bA * 2.0;
+  const basT = pT + mT, basA = pA + mA;
+  const pctBasicos = basT ? (basA/basT*100) : 0;
+  const pctEspec = bT ? (bA/bT*100) : 0;
+  const pctTotal = totalQ ? (totalA/totalQ*100) : 0;
+  const semZerar = (pT === 0 || pA > 0) && (mT === 0 || mA > 0) && (bT === 0 || bA > 0);
+  const aprovado = pctBasicos >= 50 && pctEspec >= 50 && pctTotal >= 50 && semZerar;
+  return { totalQ, totalA, erros, pontos, pctBasicos, pctEspec, pctTotal, aprovado };
+}
+
+function calcTotaisGlobais(weekDays) {
+  let totalMin = 0, totalQ = 0, totalA = 0, totalE = 0, simMin = 0, simQ = 0, simA = 0, simCount = 0;
+  state.tempo.forEach(t => {
+    const inWeek = !weekDays || weekDays.includes(t.data);
+    if (inWeek) { totalMin += t.tempoMin || 0; totalQ += t.questoes || 0; totalE += t.erros || 0; }
+  });
+  state.simulados.forEach(sim => {
+    const inWeek = !weekDays || weekDays.includes(sim.data);
+    if (inWeek) { const r = calcSimuladoResumo(sim); simMin += sim.minutos || 0; simQ += r.totalQ; simA += r.totalA; simCount++; }
+  });
+  totalA += (totalQ - totalE);
+  return { totalMin: totalMin + simMin, totalQ: totalQ + simQ, totalA: totalA + simA, totalE, simCount, simMin };
+}
+
+function calcTopicsProgress() {
+  const total = state.topics.length;
+  const fin = state.topics.filter(t => t.status === 'finalizado').length;
+  const rev = state.topics.filter(t => t.status === 'revisar').length;
+  return { total, fin, rev, pct: total ? Math.round(fin/total*100) : 0 };
+}
+
+// ==================== DASHBOARD ====================
+let miniLineChartInst = null, miniAreaChartInst = null, mainBarChartInst = null;
+
+function renderDashboard() {
+  const weekDays = getWeekDays();
+  const wk = calcTotaisGlobais(weekDays);
+  const all = calcTotaisGlobais(null);
+  document.getElementById('weekHours').textContent = (wk.totalMin/60).toFixed(1) + 'h';
+  const metaDiaria = state.perfil.metaDiaria || 180;
+  document.getElementById('weekMetaInfo').textContent = `Meta: ${(metaDiaria*7/60).toFixed(0)}h/sem • ${wk.simCount} simulado(s)`;
+  document.getElementById('taxaAcertoGeral').textContent = all.totalQ ? Math.round(all.totalA/all.totalQ*100) + '%' : '0%';
+  document.getElementById('totalQuestoesInfo').textContent = `${all.totalQ} questões (tempo + simulados)`;
+  document.getElementById('trendBadge').textContent = `${all.totalA} acertos`;
+  const prog = calcTopicsProgress();
+  document.getElementById('featuredProgress').textContent = `${prog.pct}% finalizado`;
+  document.getElementById('featuredTopicos').textContent = `${prog.fin} de ${prog.total} tópicos finalizados`;
+  const materias = ['Conhecimentos Bancários', 'Língua Portuguesa', 'Matemática / RLM'];
+  document.getElementById('dashboardMateriasProgress').innerHTML = materias.map(m => {
+    const list = state.topics.filter(t => t.materia === m);
+    const done = list.filter(t => t.status === 'finalizado').length;
+    const p = list.length ? Math.round(done/list.length*100) : 0;
+    const cls = m === 'Conhecimentos Bancários' ? 'banc' : m === 'Língua Portuguesa' ? 'port' : 'mat';
+    return `<div class="progress-item"><div class="progress-top"><span><span class="tag ${cls}">${m.split(' ')[0]}</span></span><span>${p}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${p}%; background: var(--${cls})"></div></div></div>`;
+  }).join('');
+  document.getElementById('dashEmRevisar').textContent = `${prog.rev} tópicos`;
+  const revList = state.topics.filter(t => t.status === 'revisar');
+  const revContainer = document.getElementById('dashboardRevisoes');
+  if (!revList.length) revContainer.innerHTML = '<p class="muted">Nenhum tópico em revisar.</p>';
+  else revContainer.innerHTML = revList.slice(0, 8).map(t => { const cls = t.materia === 'Conhecimentos Bancários' ? 'banc' : t.materia === 'Língua Portuguesa' ? 'port' : 'mat'; return `<div style="padding:7px 10px;background:var(--input-bg);border-radius:9px;font-size:0.76rem;border:1px solid var(--border)"><span class="tag ${cls}">${t.materia.split(' ')[0]}</span><div style="margin-top:4px;font-weight:600">${esc(t.topico.slice(0, 55))}${t.topico.length > 55 ? '…' : ''}</div></div>`; }).join('');
+  const simCount = state.simulados.length;
+  document.getElementById('dashSimQtd').textContent = simCount;
+  if (simCount) { const somaPts = state.simulados.reduce((a, s) => a + calcSimuladoResumo(s).pontos, 0); document.getElementById('dashSimMedia').textContent = (somaPts/simCount).toFixed(1) + ' pts'; }
+  else document.getElementById('dashSimMedia').textContent = '—';
+  renderCharts(weekDays);
+}
+
+function renderCharts(weekDays) {
+  const textColor = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+  const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
+  const dayMin = weekDays.map(d => { const tm = state.tempo.filter(t => t.data === d).reduce((a, t) => a + (t.tempoMin || 0), 0); const sim = state.simulados.filter(s => s.data === d).reduce((a, s) => a + (s.minutos || 0), 0); return +((tm+sim)/60).toFixed(2); });
+  if (miniLineChartInst) miniLineChartInst.destroy();
+  miniLineChartInst = new Chart(document.getElementById('miniLineChart'), { type: 'line', data: { labels: ['S','T','Q','Q','S','S','D'], datasets: [{ data: dayMin, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', fill: true, tension: 0.4, pointRadius: 2 }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false, beginAtZero: true } } } });
+  const dayQ = weekDays.map(d => { const tq = state.tempo.filter(t => t.data === d).reduce((a, t) => a + (t.questoes || 0), 0); const sim = state.simulados.filter(s => s.data === d).reduce((a, s) => a + calcSimuladoResumo(s).totalQ, 0); return tq + sim; });
+  if (miniAreaChartInst) miniAreaChartInst.destroy();
+  miniAreaChartInst = new Chart(document.getElementById('miniAreaChart'), { type: 'line', data: { labels: ['S','T','Q','Q','S','S','D'], datasets: [{ data: dayQ, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.14)', fill: true, tension: 0.4, pointRadius: 2 }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false, beginAtZero: true } } } });
+  if (mainBarChartInst) mainBarChartInst.destroy();
+  mainBarChartInst = new Chart(document.getElementById('mainBarChart'), { type: 'bar', data: { labels: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], datasets: [{ label: 'Questões', data: dayQ, backgroundColor: 'rgba(37, 99, 235, 0.75)', hoverBackgroundColor: '#2563eb', borderRadius: 8, barThickness: 26 }] }, options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } } } } });
+}
+
+// ==================== PLANEJAMENTO ====================
+function renderWeekSubtabs() {
+  const weeks = getWeekGroups();
+  document.getElementById('weekSubtabs').innerHTML = weeks.map(w => {
+    const first = w.days[0], last = w.days[w.days.length - 1];
+    return `<button class="subtab ${w.index === currentWeekIdx ? 'active' : ''}" onclick="selectWeek(${w.index})">S${w.index} <span style="font-weight:500;opacity:0.7">· ${formatDateBR(first)}–${formatDateBR(last)}</span></button>`;
+  }).join('');
+}
+function selectWeek(idx) { currentWeekIdx = idx; renderWeekSubtabs(); renderPlan(); }
+
+document.querySelectorAll('#viewTogglePlan button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    planView = btn.dataset.view;
+    document.querySelectorAll('#viewTogglePlan button').forEach(b => b.classList.toggle('active', b.dataset.view === planView));
+    renderPlan();
+  });
+});
+
+function renderPlan() {
+  const weeks = getWeekGroups();
+  const wk = weeks.find(w => w.index === currentWeekIdx) || weeks[0];
+  if (!wk) return;
+  if (planView === 'dias') {
+    document.getElementById('planDiasView').classList.remove('hidden');
+    document.getElementById('planKanbanView').classList.add('hidden');
+    renderPlanDias(wk);
+  } else {
+    document.getElementById('planDiasView').classList.add('hidden');
+    document.getElementById('planKanbanView').classList.remove('hidden');
+    renderPlanKanban(wk);
+  }
+}
+
+function isDayMissed(date) {
+  const info = state.schedule[date];
+  if (!info || info.isSunday || info.isRest) return false;
+  if (!info.topics.length) return false;
+  const hasTempo = state.tempo.some(x => x.data === date && (x.tempoMin || 0) > 0);
+  return !hasTempo;
+}
+function getPendentesDaSemana(wk) {
+  const hoje = hojeISO();
+  const pendentes = [];
+  const dias = [];
+  for (const d of wk.days) {
+    if (d >= hoje) continue;
+    if (!isDayMissed(d)) continue;
+    const info = state.schedule[d];
+    const pend = info.topics.filter(id => {
+      const t = state.topics.find(x => x.id === id);
+      return t && t.status !== 'finalizado';
+    });
+    if (pend.length) { dias.push(d); pendentes.push(...pend); }
+  }
+  return { dias, pendentes };
+}
+function renderPendentesBanner(wk) {
+  const { dias, pendentes } = getPendentesDaSemana(wk);
+  if (!pendentes.length) return '';
+  return `<div class="pend-banner">
+    ⚠️ Você não estudou em <strong>${dias.length} dia(s)</strong> desta semana (${dias.map(formatDateBR).join(', ')}) — <strong>${pendentes.length} tópico(s)</strong> pendente(s).
+    <button class="btn small orange" onclick="remanejarSemana(currentWeekIdx)">↪ Remanejar agora</button>
+  </div>`;
+}
+
+function redistribuirTopics(topicIds, originDate) {
+  if (!topicIds.length) return 0;
+  let moved = 0;
+  const capSoft = 3, capHard = 4;
+  function fillDay(date, cap) {
+    const info = state.schedule[date];
+    if (!info || info.isSunday || info.isRest) return 0;
+    let count = 0;
+    while (topicIds.length && info.topics.length < cap) {
+      const t = topicIds.shift();
+      if (info.topics.includes(t)) continue;
+      info.topics.push(t);
+      count++; moved++;
+    }
+    return count;
+  }
+  const weeks = getWeekGroups();
+  const originWeek = weeks.find(w => w.days.includes(originDate));
+
+  if (originWeek) {
+    for (const d of originWeek.days) {
+      if (d <= originDate) continue;
+      fillDay(d, capSoft);
+      if (!topicIds.length) return moved;
+    }
+    for (const d of originWeek.days) {
+      if (d <= originDate) continue;
+      fillDay(d, capHard);
+      if (!topicIds.length) return moved;
+    }
+  }
+  for (const w of weeks) {
+    if (originWeek && w.index <= originWeek.index) continue;
+    for (const d of w.days) {
+      fillDay(d, capSoft);
+      if (!topicIds.length) return moved;
+    }
+  }
+  for (const w of weeks) {
+    if (originWeek && w.index <= originWeek.index) continue;
+    for (const d of w.days) {
+      fillDay(d, capHard);
+      if (!topicIds.length) return moved;
+    }
+  }
+  if (topicIds.length) {
+    const dates = getPlanDates();
+    for (let i = dates.length - 1; i >= 0; i--) {
+      const d = dates[i];
+      const info = state.schedule[d];
+      if (info && !info.isSunday) {
+        info.topics.push(...topicIds);
+        moved += topicIds.length;
+        topicIds.length = 0;
+        break;
+      }
+    }
+  }
+  return moved;
+}
+
+function remanejarDia(date) {
+  const info = state.schedule[date];
+  if (!info || info.isSunday || info.isRest) return;
+  const pend = info.topics.filter(id => {
+    const t = state.topics.find(x => x.id === id);
+    return t && t.status !== 'finalizado';
+  });
+  if (!pend.length) { alert('Todos os tópicos deste dia já estão finalizados (ou não há tópicos para remanejar).'); return; }
+  if (!confirm(`Remanejar ${pend.length} tópico(s) pendente(s) de ${formatDateBR(date)} para os próximos dias sem acúmulo?`)) return;
+  info.topics = info.topics.filter(id => !pend.includes(id));
+  const hoje = hojeISO();
+  let origin;
+  if (date >= hoje) origin = date;
+  else { const ontem = new Date(hoje + 'T00:00:00'); ontem.setDate(ontem.getDate() - 1); origin = isoDate(ontem); }
+  const moved = redistribuirTopics(pend, origin);
+  saveState();
+  renderAll();
+  alert(`✅ ${moved} tópico(s) remanejado(s) sem acúmulo.`);
+}
+
+function remanejarSemana(weekIdx) {
+  const weeks = getWeekGroups();
+  const wk = weeks.find(w => w.index === weekIdx);
+  if (!wk) return;
+  const { dias, pendentes } = getPendentesDaSemana(wk);
+  if (!pendentes.length) {
+    alert('Nenhuma pendência em dias sem estudo desta semana. 🎉');
+    return;
+  }
+  dias.forEach(d => {
+    const info = state.schedule[d];
+    info.topics = info.topics.filter(id => !pendentes.includes(id));
+  });
+  const hoje = hojeISO();
+  const ontem = new Date(hoje + 'T00:00:00'); ontem.setDate(ontem.getDate() - 1);
+  const originDate = isoDate(ontem);
+  const moved = redistribuirTopics(pendentes, originDate);
+  saveState();
+  renderAll();
+  alert(`✅ ${moved} tópico(s) de ${dias.length} dia(s) sem estudo remanejado(s) sem acúmulo.`);
+}
+
+function toggleRestDay(date) {
+  const info = state.schedule[date];
+  if (!info) return;
+  if (info.isSunday) { alert('Domingo já é dia de simulado e revisão.'); return; }
+  if (info.isRest) { info.isRest = false; saveState(); renderAll(); return; }
+  const pend = info.topics.filter(id => {
+    const t = state.topics.find(x => x.id === id);
+    return t && t.status !== 'finalizado';
+  });
+  const finalizados = info.topics.length - pend.length;
+  if (pend.length) {
+    if (!confirm(`Marcar ${formatDateBR(date)} como folga?\n${pend.length} tópico(s) serão redistribuídos nos próximos dias sem perda de conteúdo.${finalizados ? `\n(${finalizados} já finalizado(s) permanecem como histórico.)` : ''}`)) return;
+  }
+  info.topics = info.topics.filter(id => !pend.includes(id));
+  info.isRest = true;
+  if (pend.length) {
+    const hoje = hojeISO();
+    let origin;
+    if (date >= hoje) origin = date;
+    else { const ontem = new Date(hoje + 'T00:00:00'); ontem.setDate(ontem.getDate() - 1); origin = isoDate(ontem); }
+    redistribuirTopics(pend, origin);
+  }
+  saveState();
+  renderAll();
+}
+
+function renderPlanDias(wk) {
+  const hoje = hojeISO();
+  const nomes = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  const container = document.getElementById('planDiasView');
+  let html = renderPendentesBanner(wk) + '<div class="days-view">';
+  wk.days.forEach((d, i) => {
+    const info = state.schedule[d] || { topics: [], isSunday: false };
+    const dt = new Date(d + 'T00:00:00');
+    const isSunday = info.isSunday || dt.getDay() === 0;
+    const isRest = !!info.isRest && !isSunday;
+    const isToday = d === hoje;
+    const isPast = d < hoje;
+
+    let cls = 'day-col';
+    if (isToday) cls += ' today';
+    if (isSunday) cls += ' sunday';
+    if (isRest) cls += ' rest';
+
+    html += `<div class="${cls}" data-date="${d}" ondragover="planDragOver(event)" ondrop="planDrop(event)">`;
+    html += `<div class="day-head"><span>${nomes[i]}</span><span class="date">${formatDateBR(d)}</span></div>`;
+
+    if (!isSunday) {
+      html += `<div class="day-actions">
+        <button class="day-btn" title="Remanejar pendentes deste dia" onclick="remanejarDia('${d}')">↪</button>
+        <button class="day-btn" title="${isRest ? 'Desmarcar folga' : 'Marcar como folga'}" onclick="toggleRestDay('${d}')">${isRest ? '☀️' : '😴'}</button>
+      </div>`;
+    }
+
+    if (isSunday) {
+      html += `<div class="day-sunday-msg">🎯 Simulado<br>📖 Revisão geral</div>`;
+    } else if (isRest) {
+      html += `<div class="day-rest-msg">😴 Dia de folga</div>`;
+    } else {
+      if (info.topics.length > 3) html += `<div class="day-overload">⚠️ ${info.topics.length} tópicos (sobrecarga)</div>`;
+      if (isPast) {
+        const pendCount = info.topics.filter(id => {
+          const t = state.topics.find(x => x.id === id);
+          return t && t.status !== 'finalizado';
+        }).length;
+        if (pendCount > 0) html += `<div class="day-pending">${pendCount} pendente(s) • use ↪</div>`;
+      }
+      info.topics.forEach(id => {
+        const t = state.topics.find(x => x.id === id);
+        if (t) html += renderTopicCardPlan(t, d);
+      });
+      if (!info.topics.length) html += '<div class="muted" style="font-size:0.68rem;text-align:center;padding:8px">Sem tópicos</div>';
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderTopicCardPlan(t, date) {
+  const matCls = t.materia === 'Conhecimentos Bancários' ? 'banc' : t.materia === 'Língua Portuguesa' ? 'port' : 'mat';
+  const incCls = t.incidencia === 'Alta' ? 'alta' : t.incidencia === 'Média' ? 'media' : 'baixa';
+  const matShort = t.materia === 'Conhecimentos Bancários' ? 'Bancários' : t.materia === 'Língua Portuguesa' ? 'Português' : 'Matemática';
+  return `<div class="topic-card ${t.status}" draggable="true" data-topic-id="${t.id}" data-date="${date}" ondragstart="planDragStart(event)" ondragend="planDragEnd(event)">
+    <div class="tc-text">${esc(t.topico.slice(0, 90))}${t.topico.length > 90 ? '…' : ''}</div>
+    <div class="tc-tags"><span class="tag ${matCls}">${matShort}</span><span class="tag ${incCls}">${t.incidencia}</span></div>
+    <div class="tc-meta">
+      <select onchange="changeMetodo(${t.id}, this.value)" onclick="event.stopPropagation()">
+        <option value="Questões" ${t.metodo === 'Questões' ? 'selected' : ''}>Questões</option>
+        <option value="Aula" ${t.metodo === 'Aula' ? 'selected' : ''}>Aula</option>
+        <option value="Leitura" ${t.metodo === 'Leitura' ? 'selected' : ''}>Leitura</option>
+      </select>
+    </div>
+    <div class="tc-actions">
+      <button onclick="abrirModalEditarTopico(${t.id})" title="Editar">✏️</button>
+      <button class="del" onclick="excluirTopicoPlano(${t.id}, '${date}')" title="Excluir">🗑️</button>
+    </div>
+  </div>`;
+}
+
+function renderPlanKanban(wk) {
+  const container = document.getElementById('planKanbanView');
+  const ids = [];
+  wk.days.forEach(d => { const info = state.schedule[d]; if (info && !info.isSunday) info.topics.forEach(id => ids.push(id)); });
+  const uniqueIds = [...new Set(ids)];
+  const groups = { iniciado: [], revisar: [], finalizado: [] };
+  uniqueIds.forEach(id => { const t = state.topics.find(x => x.id === id); if (t) groups[t.status || 'iniciado'].push(t); });
+  const titles = { iniciado: '🔵 Iniciado', revisar: '🟡 Revisar', finalizado: '🟢 Finalizado' };
+  let html = '<div class="kanban">';
+  Object.keys(groups).forEach(status => {
+    html += `<div class="kanban-col" data-status="${status}" ondragover="planKanbanDragOver(event)" ondragleave="planKanbanDragLeave(event)" ondrop="planKanbanDrop(event, '${status}')">
+      <div class="kanban-head"><span>${titles[status]}</span><span class="kanban-count">${groups[status].length}</span></div>`;
+    groups[status].forEach(t => {
+      html += `<div class="topic-card ${t.status}" draggable="true" data-topic-id="${t.id}" ondragstart="planKanbanDragStart(event)" ondragend="planKanbanDragEnd(event)">${renderTopicCardInner(t)}</div>`;
+    });
+    html += '</div>';
+  });
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderTopicCardInner(t) {
+  const matCls = t.materia === 'Conhecimentos Bancários' ? 'banc' : t.materia === 'Língua Portuguesa' ? 'port' : 'mat';
+  const incCls = t.incidencia === 'Alta' ? 'alta' : t.incidencia === 'Média' ? 'media' : 'baixa';
+  const matShort = t.materia === 'Conhecimentos Bancários' ? 'Bancários' : t.materia === 'Língua Portuguesa' ? 'Português' : 'Matemática';
+  return `<div class="tc-text">${esc(t.topico.slice(0, 100))}${t.topico.length > 100 ? '…' : ''}</div>
+    <div class="tc-tags"><span class="tag ${matCls}">${matShort}</span><span class="tag ${incCls}">${t.incidencia}</span></div>
+    <div class="tc-meta">
+      <select onchange="changeMetodo(${t.id}, this.value)" onclick="event.stopPropagation()">
+        <option value="Questões" ${t.metodo === 'Questões' ? 'selected' : ''}>Questões</option>
+        <option value="Aula" ${t.metodo === 'Aula' ? 'selected' : ''}>Aula</option>
+        <option value="Leitura" ${t.metodo === 'Leitura' ? 'selected' : ''}>Leitura</option>
+      </select>
+    </div>
+    <div class="tc-actions">
+      <button onclick="abrirModalEditarTopico(${t.id})" title="Editar">✏️</button>
+      <button class="del" onclick="excluirTopicoGlobal(${t.id})" title="Excluir">🗑️</button>
+    </div>`;
+}
+
+function changeMetodo(id, val) { const t = state.topics.find(x => x.id === id); if (!t) return; t.metodo = val; saveState(); }
+
+function planDragStart(e) { e.dataTransfer.setData('text/plain', e.target.dataset.topicId); e.target.classList.add('dragging'); }
+function planDragEnd(e) { e.target.classList.remove('dragging'); }
+function planDragOver(e) { e.preventDefault(); }
+function planDrop(e) {
+  e.preventDefault();
+  const topicId = Number(e.dataTransfer.getData('text/plain'));
+  const targetDay = e.currentTarget.dataset.date;
+  const targetInfo = state.schedule[targetDay];
+  if (!targetInfo || targetInfo.isSunday || targetInfo.isRest) return;
+  for (const d in state.schedule) {
+    const idx = state.schedule[d].topics.indexOf(topicId);
+    if (idx !== -1) state.schedule[d].topics.splice(idx, 1);
+  }
+  if (!targetInfo.topics.includes(topicId)) targetInfo.topics.push(topicId);
+  saveState(); renderPlan();
+}
+function planKanbanDragStart(e) { kanbanDraggingId = Number(e.currentTarget.dataset.topicId); e.currentTarget.classList.add('dragging'); }
+function planKanbanDragEnd(e) { e.currentTarget.classList.remove('dragging'); }
+function planKanbanDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drop-target'); }
+function planKanbanDragLeave(e) { e.currentTarget.classList.remove('drop-target'); }
+function planKanbanDrop(e, newStatus) {
+  e.preventDefault(); e.currentTarget.classList.remove('drop-target');
+  if (kanbanDraggingId == null) return;
+  const t = state.topics.find(x => x.id === kanbanDraggingId);
+  if (t) { t.status = newStatus; saveState(); }
+  kanbanDraggingId = null; renderAll();
+}
+function matKanbanDragStart(e) { kanbanDraggingId = Number(e.currentTarget.dataset.topicId); e.currentTarget.classList.add('dragging'); }
+function matKanbanDragEnd(e) { e.currentTarget.classList.remove('dragging'); }
+function matKanbanDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('drop-target'); }
+function matKanbanDragLeave(e) { e.currentTarget.classList.remove('drop-target'); }
+function matKanbanDrop(e, newStatus) {
+  e.preventDefault(); e.currentTarget.classList.remove('drop-target');
+  if (kanbanDraggingId == null) return;
+  const t = state.topics.find(x => x.id === kanbanDraggingId);
+  if (t) { t.status = newStatus; saveState(); }
+  kanbanDraggingId = null; renderAll();
+}
+
+function abrirModalNovoTopico() { editTopicId = null; mostrarModalTopico({ materia: 'Conhecimentos Bancários', topico: '', incidencia: 'Média' }); }
+function abrirModalEditarTopico(id) { const t = state.topics.find(x => x.id === id); if (!t) return; editTopicId = id; mostrarModalTopico(t); }
+function mostrarModalTopico(t) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>${editTopicId ? '✏️ Editar tópico' : '➕ Novo tópico'}</h3>
+      <div class="form-row"><label>Matéria</label><select id="mdMat" style="width:100%">
+        <option value="Conhecimentos Bancários" ${t.materia === 'Conhecimentos Bancários' ? 'selected' : ''}>🏦 Conhecimentos Bancários</option>
+        <option value="Língua Portuguesa" ${t.materia === 'Língua Portuguesa' ? 'selected' : ''}>📘 Língua Portuguesa</option>
+        <option value="Matemática / RLM" ${t.materia === 'Matemática / RLM' ? 'selected' : ''}>📐 Matemática / RLM</option>
+      </select></div>
+      <div class="form-row"><label>Tópico</label><textarea id="mdTopico" style="width:100%;min-height:70px">${esc(t.topico)}</textarea></div>
+      <div class="form-row"><label>Incidência</label><select id="mdIncidencia" style="width:100%">
+        <option value="Alta" ${t.incidencia === 'Alta' ? 'selected' : ''}>🔴 Alta</option>
+        <option value="Média" ${t.incidencia === 'Média' ? 'selected' : ''}>🟡 Média</option>
+        <option value="Baixa" ${t.incidencia === 'Baixa' ? 'selected' : ''}>⚪ Baixa</option>
+      </select></div>
+      <div class="flex" style="justify-content: flex-end; margin-top: 14px">
+        <button class="btn ghost" onclick="this.closest('.modal-overlay').remove()">Cancelar</button>
+        <button class="btn green" onclick="salvarTopicoModal()">Salvar</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+function salvarTopicoModal() {
+  const mat = document.getElementById('mdMat').value;
+  const topico = document.getElementById('mdTopico').value.trim();
+  const incidencia = document.getElementById('mdIncidencia').value;
+  if (!topico) { alert('Digite o tópico.'); return; }
+  const peso = mat === 'Conhecimentos Bancários' ? 80 : 10;
+  const categoria = mat === 'Conhecimentos Bancários' ? 'Conhecimentos Específicos' : 'Conhecimentos Básicos';
+  if (editTopicId) {
+    const t = state.topics.find(x => x.id === editTopicId);
+    if (t) { t.materia = mat; t.categoria = categoria; t.peso = peso; t.topico = topico; t.incidencia = incidencia; }
+  } else {
+    const id = Date.now();
+    state.topics.push({ id, materia: mat, categoria, peso, topico, incidencia, status: 'iniciado', metodo: 'Questões' });
+    state.added.push(id);
+    const dates = getPlanDates();
+    const hoje = hojeISO();
+    for (const d of dates) {
+      if (d < hoje) continue;
+      const info = state.schedule[d];
+      if (info && !info.isSunday && !info.isRest && info.topics.length < 3) { info.topics.push(id); break; }
+    }
+  }
+  saveState();
+  document.querySelectorAll('.modal-overlay').forEach(m => m.remove());
+  renderAll();
+}
+function excluirTopicoPlano(id, date) {
+  if (!confirm('Excluir este tópico do dia ' + formatDateBR(date) + '?')) return;
+  const info = state.schedule[date];
+  if (info) { info.topics = info.topics.filter(x => x !== id); saveState(); renderPlan(); }
+}
+function excluirTopicoGlobal(id) {
+  if (!confirm('Excluir este tópico completamente do plano e da lista?')) return;
+  state.topics = state.topics.filter(x => x.id !== id);
+  for (const d in state.schedule) state.schedule[d].topics = state.schedule[d].topics.filter(x => x !== id);
+  saveState(); renderAll();
+}
+function regenerarPlano() {
+  if (!confirm('Isso vai redistribuir TODOS os tópicos pelos próximos 100 dias. Dias de folga serão preservados. Continuar?')) return;
+  state.schedule = generateSchedule();
+  saveState(); renderAll();
+  alert('Plano redistribuído!');
+}
+
+// ==================== MATÉRIAS ====================
+function renderKanbanMaterias() {
+  const matFiltro = document.getElementById('filtroMateria').value;
+  const incFiltro = document.getElementById('filtroIncidencia').value;
+  const busca = document.getElementById('filtroBusca').value.toLowerCase().trim();
+  let list = state.topics.filter(t => {
+    if (matFiltro !== 'all' && t.materia !== matFiltro) return false;
+    if (incFiltro !== 'all' && t.incidencia !== incFiltro) return false;
+    if (busca && !t.topico.toLowerCase().includes(busca)) return false;
+    return true;
+  });
+  const groups = { iniciado: [], revisar: [], finalizado: [] };
+  list.forEach(t => { const s = t.status || 'iniciado'; if (groups[s]) groups[s].push(t); });
+  const titles = { iniciado: '🔵 Iniciado', revisar: '🟡 Revisar', finalizado: '🟢 Finalizado' };
+  let html = '';
+  Object.keys(groups).forEach(status => {
+    html += `<div class="kanban-col" data-status="${status}" ondragover="matKanbanDragOver(event)" ondragleave="matKanbanDragLeave(event)" ondrop="matKanbanDrop(event, '${status}')">
+      <div class="kanban-head"><span>${titles[status]}</span><span class="kanban-count">${groups[status].length}</span></div>`;
+    groups[status].forEach(t => {
+      html += `<div class="topic-card ${t.status}" draggable="true" data-topic-id="${t.id}" ondragstart="matKanbanDragStart(event)" ondragend="matKanbanDragEnd(event)">${renderTopicCardInner(t)}</div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('kanbanMaterias').innerHTML = html;
+  const prog = calcTopicsProgress();
+  document.getElementById('matProgressTotal').textContent = prog.pct + '%';
+  document.getElementById('matProgressTotalSub').textContent = `${prog.fin} / ${prog.total} tópicos`;
+  document.getElementById('matProgressTotalBar').style.width = prog.pct + '%';
+  [['Conhecimentos Bancários','Banc'],['Língua Portuguesa','Port'],['Matemática / RLM','Mat']].forEach(([m,k]) => {
+    const list = state.topics.filter(t => t.materia === m);
+    const fin = list.filter(t => t.status === 'finalizado').length;
+    const pct = list.length ? Math.round(fin/list.length*100) : 0;
+    document.getElementById(`matProgress${k}`).textContent = pct + '%';
+    document.getElementById(`matProgress${k}Sub`).textContent = `${fin} / ${list.length}`;
+    document.getElementById(`matProgress${k}Bar`).style.width = pct + '%';
+  });
+}
+
+// ==================== CICLOS ====================
+function renderCiclos() {
+  const nomes = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+  let html = '<table><thead><tr><th>Dia</th><th>Bloco 1</th><th>Bloco 2</th><th>Bloco 3</th><th>Tempo</th></tr></thead><tbody>';
+  nomes.forEach((n, i) => {
+    if (i === 6) html += `<tr><td><strong>${n}</strong></td><td colspan="3"><span class="tag mat">🎯 Simulado + Revisão geral</span></td><td>~3h</td></tr>`;
+    else { const port = i % 2 === 0; html += `<tr><td><strong>${n}</strong></td><td><span class="tag banc">🏦 Bancários</span></td><td><span class="tag banc">🏦 Bancários</span></td><td>${port ? '<span class="tag port">📘 Português</span>' : '<span class="tag mat">📐 Matemática</span>'}</td><td>3h</td></tr>`; }
+  });
+  html += '</tbody></table>';
+  document.getElementById('cicloSemanalTable').innerHTML = html;
+
+  const byMat = {};
+  state.topics.forEach(t => { if (!byMat[t.materia]) byMat[t.materia] = { Alta: 0, 'Média': 0, 'Baixa': 0, total: 0 }; byMat[t.materia][t.incidencia]++; byMat[t.materia].total++; });
+  let htmlInc = '<table><thead><tr><th>Matéria</th><th>🔴 Alta</th><th>🟡 Média</th><th>⚪ Baixa</th><th>Total</th></tr></thead><tbody>';
+  ['Conhecimentos Bancários','Língua Portuguesa','Matemática / RLM'].forEach(m => {
+    const d = byMat[m] || { Alta: 0, 'Média': 0, 'Baixa': 0, total: 0 };
+    const cls = m === 'Conhecimentos Bancários' ? 'banc' : m === 'Língua Portuguesa' ? 'port' : 'mat';
+    htmlInc += `<tr><td><span class="tag ${cls}">${m}</span></td><td>${d.Alta}</td><td>${d['Média']}</td><td>${d.Baixa}</td><td><strong>${d.total}</strong></td></tr>`;
+  });
+  htmlInc += '</tbody></table>';
+  document.getElementById('cicloIncidenciaTable').innerHTML = htmlInc;
+
+  const weeks = getWeekGroups();
+  let htmlCron = '<table><thead><tr><th>Semana</th><th>Período</th><th>Tópicos</th><th>Progresso</th></tr></thead><tbody>';
+  weeks.forEach(w => {
+    const first = w.days[0], last = w.days[w.days.length - 1];
+    let totalT = 0, finT = 0;
+    w.days.forEach(d => { const info = state.schedule[d]; if (info && !info.isSunday) { info.topics.forEach(id => { totalT++; const t = state.topics.find(x => x.id === id); if (t && t.status === 'finalizado') finT++; }); } });
+    const pct = totalT ? Math.round(finT/totalT*100) : 0;
+    htmlCron += `<tr><td><strong>Semana ${w.index}</strong></td><td>${formatDateBR(first)} — ${formatDateBR(last)}</td><td>${totalT} tópicos</td><td><div class="bar-track" style="width:100px;display:inline-block;vertical-align:middle"><div class="bar-fill" style="width:${pct}%"></div></div><span class="muted" style="margin-left:6px">${pct}%</span></td></tr>`;
+  });
+  htmlCron += '</tbody></table>';
+  document.getElementById('cicloCronograma').innerHTML = htmlCron;
+}
+
+// ==================== TEMPO ====================
+function registrarTempo() {
+  const data = document.getElementById('tpData').value || hojeISO();
+  const materia = document.getElementById('tpMateria').value;
+  const tempoStr = document.getElementById('tpTempo').value.trim();
+  const questoes = Number(document.getElementById('tpQuestoes').value) || 0;
+  const erros = Number(document.getElementById('tpErros').value) || 0;
+  const topicoId = Number(document.getElementById('tpTopico').value) || 0;
+  const fonte = document.getElementById('tpFonte') ? document.getElementById('tpFonte').value : 'manual';
+  const obs = document.getElementById('tpObs').value.trim();
+  const tempoMin = parseTempo(tempoStr);
+  if (!tempoMin && !questoes) { alert('Informe ao menos o tempo (HH:MM) ou questões respondidas.'); return; }
+  if (erros > questoes) { alert('Erros não podem ser maiores que o total de questões.'); return; }
+  state.tempo.push({ id: Date.now(), data, materia, topicoId: topicoId || null, tempoMin, questoes, erros, fonte, obs });
+  saveState();
+  document.getElementById('tpTempo').value = '';
+  document.getElementById('tpQuestoes').value = '';
+  document.getElementById('tpErros').value = '';
+  document.getElementById('tpObs').value = '';
+  renderAll();
+  alert('Registro salvo!');
+}
+function removerTempo(id) { if (!confirm('Remover este registro?')) return; state.tempo = state.tempo.filter(x => x.id !== id); saveState(); renderAll(); }
+
+function importarTempoLote() {
+  const ta = document.getElementById('tpLote');
+  const raw = (ta.value || '').trim();
+  if (!raw) { alert('Cole ao menos uma linha no formato: Data;Matéria;HH:MM;Questões;Erros;Observação'); return; }
+  const linhas = raw.split('\n').map(l => l.trim()).filter(Boolean);
+  const materiasValidas = ['Conhecimentos Bancários', 'Língua Portuguesa', 'Matemática / RLM'];
+  let ok = 0, erros = [];
+  linhas.forEach((linha, i) => {
+    if (/^data\s*;/i.test(linha)) return;
+    const parts = linha.split(';').map(p => p.trim());
+    if (parts.length < 3) { erros.push(`Linha ${i+1}: formato inválido`); return; }
+    const [data, materiaRaw, tempoStr, qStr, eStr, ...obsRest] = parts;
+    const obs = obsRest.join(';').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) { erros.push(`Linha ${i+1}: data inválida (${data})`); return; }
+    const materia = materiasValidas.find(m => m.toLowerCase().includes(materiaRaw.toLowerCase().split(' ')[0])) || materiaRaw;
+    const tempoMin = parseTempo(tempoStr || '0:00');
+    const questoes = Number(qStr) || 0;
+    const errosQ = Number(eStr) || 0;
+    if (errosQ > questoes) { erros.push(`Linha ${i+1}: erros > questões`); return; }
+    if (!tempoMin && !questoes) { erros.push(`Linha ${i+1}: sem tempo nem questões`); return; }
+    state.tempo.push({
+      id: Date.now() + i * 1000,
+      data, materia,
+      topicoId: null,
+      tempoMin, questoes, erros: errosQ,
+      fonte: 'celular',
+      obs
+    });
+    ok++;
+  });
+  if (ok) { saveState(); renderAll(); ta.value = ''; }
+  let msg = `✅ ${ok} registro(s) importado(s) como "App externo (celular)".`;
+  if (erros.length) msg += `\n\n⚠️ ${erros.length} linha(s) ignorada(s):\n- ` + erros.slice(0, 8).join('\n- ');
+  alert(msg);
+}
+
+function renderTempo() {
+  const dt = document.getElementById('tpData'); if (dt && !dt.value) dt.value = hojeISO();
+  const sel = document.getElementById('tpTopico'); const atual = sel.value;
+  let opts = '<option value="0">— nenhum —</option>';
+  state.topics.forEach(t => { opts += `<option value="${t.id}">[${esc(t.materia.split(' ')[0])}] ${esc(t.topico.slice(0, 55))}${t.topico.length > 55 ? '…' : ''}</option>`; });
+  sel.innerHTML = opts; sel.value = atual;
+  const totalMin = state.tempo.reduce((a, x) => a + (x.tempoMin || 0), 0);
+  const totalQ = state.tempo.reduce((a, x) => a + (x.questoes || 0), 0);
+  const totalE = state.tempo.reduce((a, x) => a + (x.erros || 0), 0);
+  const pct = totalQ ? Math.round((totalQ - totalE) / totalQ * 100) : null;
+  document.getElementById('tpTotalTempo').textContent = formatTempoMin(totalMin);
+  document.getElementById('tpTotalQuestoes').textContent = totalQ;
+  document.getElementById('tpTotalErros').textContent = `${totalE} erros`;
+  const elPct = document.getElementById('tpTotalPct');
+  if (pct === null) { elPct.textContent = '—'; elPct.style.color = 'var(--muted)'; }
+  else { elPct.textContent = pct + '%'; elPct.style.color = pct < 70 ? 'var(--red)' : pct <= 80 ? 'var(--orange-text)' : 'var(--green)'; }
+  document.getElementById('tpTotalRegistros').textContent = state.tempo.length;
+
+  const sorted = [...state.tempo].sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.id - a.id);
+  const filtroFonte = document.getElementById('tpFiltroFonte')?.value || 'all';
+  const fonteMap = { manual: 'Manual', celular: 'App externo', site: 'Cronômetro site' };
+  let html = `<div class="flex" style="margin-bottom:8px">
+    <label style="margin:0;font-size:0.72rem">Filtrar por fonte:</label>
+    <select id="tpFiltroFonte" onchange="renderTempo()" style="padding:5px 8px;font-size:0.76rem">
+      <option value="all" ${filtroFonte === 'all' ? 'selected' : ''}>Todas</option>
+      <option value="celular" ${filtroFonte === 'celular' ? 'selected' : ''}>📱 App externo (celular)</option>
+      <option value="site" ${filtroFonte === 'site' ? 'selected' : ''}>⏱️ Cronômetro do site</option>
+      <option value="manual" ${filtroFonte === 'manual' ? 'selected' : ''}>✏️ Manual</option>
+    </select>
+  </div>`;
+  html += '<table><thead><tr><th>Data</th><th>Matéria</th><th>Tempo</th><th>Fonte</th><th>Questões</th><th>Erros</th><th>Acertos</th><th>%</th><th>Obs</th><th></th></tr></thead><tbody>';
+  if (!sorted.length) html += '<tr><td colspan="10" class="muted" style="text-align:center;padding:20px">Nenhum registro ainda.</td></tr>';
+  else {
+    const filtrados = sorted.filter(r => filtroFonte === 'all' || (r.fonte || 'manual') === filtroFonte);
+    if (!filtrados.length) {
+      html += `<tr><td colspan="10" class="muted" style="text-align:center;padding:16px">Nenhum registro com essa fonte.</td></tr>`;
+    } else {
+      filtrados.forEach(r => {
+        const acertos = r.questoes - r.erros;
+        const pct = r.questoes ? Math.round(acertos / r.questoes * 100) : null;
+        const pctHtml = pct === null ? '—' : `<span class="pct-badge ${pctClass(pct)}">${pct}%</span>`;
+        const cls = r.materia === 'Conhecimentos Bancários' ? 'banc' : r.materia === 'Língua Portuguesa' ? 'port' : 'mat';
+        const fonteKey = r.fonte || 'manual';
+        const fonteHtml = `<span class="fonte-badge ${fonteKey}">${fonteMap[fonteKey] || 'Manual'}</span>`;
+        html += `<tr><td>${formatDateBR(r.data)}</td><td><span class="tag ${cls}">${r.materia.split(' ')[0]}</span></td><td>${formatTempoMin(r.tempoMin)}</td><td>${fonteHtml}</td><td>${r.questoes}</td><td>${r.erros}</td><td>${acertos}</td><td>${pctHtml}</td><td>${esc(r.obs || '—')}</td><td><button class="btn small red" onclick="removerTempo(${r.id})">×</button></td></tr>`;
+      });
+    }
+  }
+  html += '</tbody></table>';
+  document.getElementById('tpHorarioTable').innerHTML = html;
+}
+
+// ==================== SIMULADOS ====================
+function previewSimulado() {
+  const pT = Number(document.getElementById('simPortTotal').value) || 0, pA = Number(document.getElementById('simPortAcertos').value) || 0;
+  const mT = Number(document.getElementById('simMatTotal').value) || 0, mA = Number(document.getElementById('simMatAcertos').value) || 0;
+  const bT = Number(document.getElementById('simBancTotal').value) || 0, bA = Number(document.getElementById('simBancAcertos').value) || 0;
+  const r = calcSimuladoResumo({ portTotal: pT, portAcertos: pA, matTotal: mT, matAcertos: mA, bancTotal: bT, bancAcertos: bA });
+  document.getElementById('simPreview').innerHTML = `<span>📝 ${r.totalA}/${r.totalQ} acertos (${r.pctTotal.toFixed(1)}%)</span><span>🎯 Nota: <strong>${r.pontos.toFixed(1)} / 100</strong></span><span>Básicos: ${r.pctBasicos.toFixed(0)}% • Bancários: ${r.pctEspec.toFixed(0)}%</span><span class="badge ${r.aprovado ? 'green' : 'red'}">${r.aprovado ? '✓ Aprovado nas regras' : '✗ Abaixo de 50%'}</span>`;
+}
+function salvarSimulado() {
+  const nome = document.getElementById('simNome').value.trim() || ('Simulado ' + (state.simulados.length + 1));
+  const data = document.getElementById('simData').value || hojeISO();
+  const minutos = Number(document.getElementById('simMinutos').value) || 0;
+  const obs = document.getElementById('simObs').value.trim();
+  const portTotal = Number(document.getElementById('simPortTotal').value) || 0;
+  const portAcertos = Number(document.getElementById('simPortAcertos').value) || 0;
+  const matTotal = Number(document.getElementById('simMatTotal').value) || 0;
+  const matAcertos = Number(document.getElementById('simMatAcertos').value) || 0;
+  const bancTotal = Number(document.getElementById('simBancTotal').value) || 0;
+  const bancAcertos = Number(document.getElementById('simBancAcertos').value) || 0;
+  if (portAcertos > portTotal || matAcertos > matTotal || bancAcertos > bancTotal) { alert('Acertos não podem ser maiores que o total de questões.'); return; }
+  if (portTotal + matTotal + bancTotal === 0) { alert('Informe pelo menos uma questão.'); return; }
+  const rec = { id: Date.now(), nome, data, minutos, obs, portTotal, portAcertos, matTotal, matAcertos, bancTotal, bancAcertos };
+  const r = calcSimuladoResumo(rec);
+  rec.totalQ = r.totalQ; rec.totalA = r.totalA; rec.erros = r.erros; rec.pontos = r.pontos; rec.aprovado = r.aprovado;
+  state.simulados.push(rec); saveState();
+  document.getElementById('simNome').value = ''; document.getElementById('simMinutos').value = ''; document.getElementById('simObs').value = '';
+  document.getElementById('simPortAcertos').value = '0'; document.getElementById('simMatAcertos').value = '0'; document.getElementById('simBancAcertos').value = '0';
+  renderAll(); previewSimulado(); alert('Simulado salvo!');
+}
+function removerSimulado(id) { if (!confirm('Remover este simulado?')) return; state.simulados = state.simulados.filter(s => s.id !== id); saveState(); renderAll(); }
+function renderSimulados() {
+  const si = document.getElementById('simData'); if (si && !si.value) si.value = hojeISO();
+  const count = state.simulados.length;
+  const totalMin = state.simulados.reduce((a, s) => a + (s.minutos || 0), 0);
+  const totalQ = state.simulados.reduce((a, s) => a + calcSimuladoResumo(s).totalQ, 0);
+  const totalA = state.simulados.reduce((a, s) => a + calcSimuladoResumo(s).totalA, 0);
+  document.getElementById('simKpiQtd').textContent = count;
+  document.getElementById('simKpiHoras').textContent = (totalMin/60).toFixed(1) + 'h de simulado';
+  document.getElementById('simKpiQuestoes').textContent = totalQ;
+  document.getElementById('simKpiAcertos').textContent = `${totalA} acertos • ${totalQ - totalA} erros`;
+  if (count) {
+    const ptsList = state.simulados.map(s => ({ nome: s.nome, pts: calcSimuladoResumo(s).pontos }));
+    const soma = ptsList.reduce((a, x) => a + x.pts, 0);
+    document.getElementById('simKpiMedia').textContent = (soma/count).toFixed(1);
+    const melhor = ptsList.reduce((a, b) => a.pts >= b.pts ? a : b);
+    document.getElementById('simKpiMelhor').textContent = melhor.pts.toFixed(1);
+    document.getElementById('simKpiMelhorNome').textContent = melhor.nome;
+  } else { document.getElementById('simKpiMedia').textContent = '—'; document.getElementById('simKpiMelhor').textContent = '—'; document.getElementById('simKpiMelhorNome').textContent = '—'; }
+  const c = document.getElementById('simuladosContainer');
+  if (!count) { c.innerHTML = '<p class="muted">Nenhum simulado registrado ainda.</p>'; return; }
+  const sorted = [...state.simulados].sort((a, b) => (b.data || '').localeCompare(a.data || '') || b.id - a.id);
+  let html = '<table><thead><tr><th>Data</th><th>Nome</th><th>Tempo</th><th>Port</th><th>Mat</th><th>Banc</th><th>Total</th><th>Nota</th><th>Status</th><th></th></tr></thead><tbody>';
+  sorted.forEach(s => {
+    const r = calcSimuladoResumo(s);
+    html += `<tr><td>${formatDateBR(s.data)}</td><td><strong>${esc(s.nome)}</strong>${s.obs ? `<div class="muted" style="font-size:0.66rem">${esc(s.obs)}</div>` : ''}</td><td>${formatTempoMin(s.minutos)}</td><td>${s.portAcertos}/${s.portTotal}</td><td>${s.matAcertos}/${s.matTotal}</td><td>${s.bancAcertos}/${s.bancTotal}</td><td>${r.totalA}/${r.totalQ} (${r.pctTotal.toFixed(0)}%)</td><td><strong>${r.pontos.toFixed(1)}</strong></td><td><span class="badge ${r.aprovado ? 'green' : 'red'}">${r.aprovado ? 'Aprovado' : 'Abaixo'}</span></td><td><button class="btn small red" onclick="removerSimulado(${s.id})">×</button></td></tr>`;
+  });
+  c.innerHTML = html + '</tbody></table>';
+}
+
+// ==================== FLASHCARDS ====================
+function adicionarFlashcard() {
+  const mat = document.getElementById('fcMateria').value.trim() || 'Geral';
+  const frente = document.getElementById('fcFrente').value.trim();
+  const verso = document.getElementById('fcVerso').value.trim();
+  if (!frente || !verso) { alert('Preencha frente e verso.'); return; }
+  state.flashcards.push({ id: Date.now(), materia: mat, frente, verso });
+  saveState();
+  document.getElementById('fcMateria').value = ''; document.getElementById('fcFrente').value = ''; document.getElementById('fcVerso').value = '';
+  renderAll();
+}
+function renderFlashcards() {
+  const c = document.getElementById('flashcardsContainer');
+  if (!state.flashcards.length) { c.innerHTML = '<p class="muted">Nenhum flashcard criado ainda.</p>'; return; }
+  let html = `<div class="flex" style="margin-bottom:12px"><button class="btn" onclick="startStudy()">📚 Estudar todos (${state.flashcards.length})</button></div><div class="fc-grid">`;
+  state.flashcards.forEach(f => { html += `<div class="fc-item" onclick="removerFlashcard(${f.id})" title="Clique para remover"><span class="badge purple" style="margin-bottom:6px">${esc(f.materia)}</span><div style="font-weight:600;font-size:0.84rem">${esc(f.frente.slice(0, 95))}</div></div>`; });
+  c.innerHTML = html + '</div>';
+}
+function removerFlashcard(id) { if (!confirm('Remover este flashcard?')) return; state.flashcards = state.flashcards.filter(f => f.id !== id); saveState(); renderAll(); }
+function startStudy() { if (!state.flashcards.length) { alert('Nenhum flashcard.'); return; } studyState = { deck: [...state.flashcards], idx: 0, back: false }; renderStudyModal(); }
+function renderStudyModal() {
+  document.querySelectorAll('.study-overlay').forEach(el => el.remove());
+  if (!studyState) return;
+  const { deck, idx, back } = studyState;
+  const fc = deck[idx];
+  const overlay = document.createElement('div');
+  overlay.className = 'study-overlay';
+  overlay.innerHTML = `<div class="study-modal"><div class="muted" style="margin-bottom:8px">${idx+1} / ${deck.length} • ${esc(fc.materia)}</div><h3 style="font-family:'Outfit';font-size:0.82rem;text-transform:uppercase;color:var(--muted)">${back ? 'Resposta' : 'Pergunta'}</h3><div class="study-text">${esc(back ? fc.verso : fc.frente)}</div>${!back ? `<button class="btn" onclick="studyFlip()">Revelar resposta</button>` : `<div class="flex" style="justify-content:center;margin-top:10px"><button class="btn green" onclick="studyNext()">Próximo →</button></div>`}<div style="margin-top:16px"><button class="btn small ghost" onclick="studyExit()">Sair</button></div></div>`;
+  document.body.appendChild(overlay);
+}
+function studyFlip() { if (studyState) { studyState.back = true; renderStudyModal(); } }
+function studyNext() { if (!studyState) return; studyState.idx++; studyState.back = false; if (studyState.idx >= studyState.deck.length) { studyState = null; renderStudyModal(); alert('Revisão concluída! 🎉'); } else renderStudyModal(); }
+function studyExit() { studyState = null; renderStudyModal(); }
+
+// ==================== ZETTELKASTEN ====================
+function renderZKPage() {
+  if (!state.notas.length) seedNotaInicial();
+  if (!currentNoteId || !state.notas.find(n => n.id === currentNoteId)) currentNoteId = state.notas[0].id;
+  renderZKList(); loadZKNote(currentNoteId);
+}
+function renderZKList() {
+  const container = document.getElementById('zkNotesList'); if (!container) return;
+  const q = (document.getElementById('zkSearch')?.value || '').toLowerCase().trim();
+  const list = state.notas.filter(n => { if (!q) return true; const txt = (n.titulo + ' ' + stripHtml(n.conteudo) + ' ' + (n.tags || '')).toLowerCase(); return txt.includes(q); });
+  if (!list.length) { container.innerHTML = '<p class="muted">Nenhuma nota.</p>'; return; }
+  container.innerHTML = list.map(n => `<div class="zk-note-item ${n.id === currentNoteId ? 'active' : ''}" onclick="selectZKNote(${n.id})"><div class="zk-note-title">${esc(n.titulo || 'Sem título')}</div><div class="zk-note-preview">${esc(stripHtml(n.conteudo).slice(0, 55) || 'Página vazia')}</div></div>`).join('');
+}
+function loadZKNote(id) {
+  const n = state.notas.find(x => x.id === id); if (!n) return;
+  currentNoteId = id;
+  document.getElementById('zkTitleInput').value = n.titulo || '';
+  document.getElementById('zkTagsInput').value = n.tags || '';
+  document.getElementById('zkEditor').innerHTML = n.conteudo || '<p></p>';
+  document.getElementById('zkSaveStatus').textContent = 'Salvo ✓';
+  renderZKLinks();
+}
+function syncZKFromDOM() {
+  if (!currentNoteId) return;
+  const n = state.notas.find(x => x.id === currentNoteId); if (!n) return;
+  const titleEl = document.getElementById('zkTitleInput'); const tagsEl = document.getElementById('zkTagsInput'); const editorEl = document.getElementById('zkEditor');
+  if (!titleEl || !editorEl) return;
+  n.titulo = titleEl.value.trim() || 'Sem título';
+  n.tags = tagsEl.value.trim();
+  n.conteudo = editorEl.innerHTML;
+  n.atualizadoEm = new Date().toISOString();
+}
+function zkOnInput() {
+  const st = document.getElementById('zkSaveStatus'); if (st) st.textContent = 'Salvando...';
+  clearTimeout(zkSaveTimer);
+  zkSaveTimer = setTimeout(() => { syncZKFromDOM(); saveState(); if (st) st.textContent = 'Salvo ✓'; renderZKList(); renderZKLinks(); }, 450);
+}
+function selectZKNote(id) { clearTimeout(zkSaveTimer); syncZKFromDOM(); saveState(); currentNoteId = id; renderZKList(); loadZKNote(id); }
+function novaNotaZK() {
+  clearTimeout(zkSaveTimer); syncZKFromDOM();
+  const now = new Date().toISOString();
+  const nota = { id: Date.now(), titulo: 'Nova nota', conteudo: '<p></p>', tags: '', criadoEm: now, atualizadoEm: now };
+  state.notas.unshift(nota); currentNoteId = nota.id; saveState(); renderZKList(); loadZKNote(nota.id);
+  document.getElementById('zkTitleInput').focus(); document.getElementById('zkTitleInput').select();
+}
+function excluirNotaAtual() {
+  if (!currentNoteId) return; if (!confirm('Excluir esta nota?')) return;
+  state.notas = state.notas.filter(n => n.id !== currentNoteId);
+  if (!state.notas.length) seedNotaInicial();
+  currentNoteId = state.notas[0].id; saveState(); renderZKPage();
+}
+function zkCmd(cmd, val) { const ed = document.getElementById('zkEditor'); if (!ed) return; ed.focus(); try { document.execCommand(cmd, false, val || null); } catch (e) {} zkOnInput(); }
+function zkInsertWikilink() { const t = prompt('Título da nota para linkar ([[Título]]):', ''); if (!t) return; const ed = document.getElementById('zkEditor'); ed.focus(); document.execCommand('insertText', false, `[[${t.trim()}]]`); zkOnInput(); }
+function abrirOuCriarNotaPorTitulo(titulo) {
+  clearTimeout(zkSaveTimer); syncZKFromDOM(); saveState();
+  const target = titulo.trim().toLowerCase();
+  let found = state.notas.find(n => (n.titulo || '').trim().toLowerCase() === target);
+  if (!found) { const now = new Date().toISOString(); found = { id: Date.now(), titulo: titulo.trim(), conteudo: '<p></p>', tags: '', criadoEm: now, atualizadoEm: now }; state.notas.unshift(found); saveState(); }
+  currentNoteId = found.id; renderZKList(); loadZKNote(found.id);
+}
+function renderZKLinks() {
+  const panel = document.getElementById('zkLinksPanel'); if (!panel || !currentNoteId) return;
+  const cur = state.notas.find(n => n.id === currentNoteId); if (!cur) return;
+  const curText = stripHtml(cur.conteudo);
+  const outMatches = [...new Set([...curText.matchAll(/\[\[([^\]]+)\]\]/g)].map(m => m[1].trim()).filter(Boolean))];
+  const curTitleLower = (cur.titulo || '').trim().toLowerCase();
+  const backlinks = state.notas.filter(n => { if (n.id === cur.id) return false; const txt = stripHtml(n.conteudo).toLowerCase(); return curTitleLower && txt.includes(`[[${curTitleLower}]]`); });
+  let html = '';
+  if (outMatches.length) html += '<span class="muted" style="font-size:0.7rem">Links de saída:</span> ' + outMatches.map(t => `<span class="zk-link-chip" onclick="abrirOuCriarNotaPorTitulo('${esc(t).replace(/'/g, '&#39;')}')">[[${esc(t)}]]</span>`).join(' ');
+  if (backlinks.length) html += ' <span class="muted" style="font-size:0.7rem">• Backlinks:</span> ' + backlinks.map(b => `<span class="zk-link-chip" onclick="selectZKNote(${b.id})">${esc(b.titulo)}</span>`).join(' ');
+  if (!html) html = '<span class="muted" style="font-size:0.72rem">Nenhum link ainda. Use [[Nome da Nota]] no texto.</span>';
+  panel.innerHTML = html;
+}
+
+// ==================== PERFIL ====================
+function salvarPerfil() {
+  state.perfil.nome = document.getElementById('perfilNome').value.trim() || 'Brena';
+  state.perfil.concurso = document.getElementById('perfilConcurso').value.trim();
+  state.perfil.metaDiaria = Number(document.getElementById('perfilMeta').value) || 180;
+  saveState(); renderAll(); alert('Perfil atualizado!');
+}
+function uploadAvatar() {
+  const file = document.getElementById('avatarInput').files[0]; if (!file) return;
+  if (file.size > 700 * 1024) { alert('Imagem muito grande (máx 700KB).'); return; }
+  const reader = new FileReader();
+  reader.onload = e => { state.perfil.foto = e.target.result; saveState(); renderAll(); };
+  reader.readAsDataURL(file);
+}
+function renderPerfil() {
+  document.getElementById('perfilNome').value = state.perfil.nome || 'Brena';
+  document.getElementById('perfilConcurso').value = state.perfil.concurso || '';
+  document.getElementById('perfilMeta').value = state.perfil.metaDiaria || 180;
+  const av = document.getElementById('avatarPreview');
+  if (state.perfil.foto) av.innerHTML = `<img src="${state.perfil.foto}" alt="">`; else av.textContent = (state.perfil.nome || 'B').charAt(0).toUpperCase();
+  const all = calcTotaisGlobais(null); const prog = calcTopicsProgress();
+  document.getElementById('perfilStats').innerHTML = `
+    <div class="card"><div class="card-title">Horas totais</div><div class="kpi-big">${(all.totalMin/60).toFixed(1)}h</div><div class="kpi-sub">tempo + simulados</div></div>
+    <div class="card"><div class="card-title">Questões totais</div><div class="kpi-big">${all.totalQ}</div><div class="kpi-sub">${all.totalA} acertos</div></div>
+    <div class="card"><div class="card-title">Tópicos finalizados</div><div class="kpi-big">${prog.fin}/${prog.total}</div><div class="kpi-sub">${prog.pct}% do plano</div></div>
+    <div class="card"><div class="card-title">Simulados</div><div class="kpi-big">${state.simulados.length}</div><div class="kpi-sub">${state.flashcards.length} flashcards • ${state.notas.length} notas</div></div>`;
+
+  const box = document.getElementById('cloudAccountBox');
+  if (box) {
+    if (!SUPABASE_CONFIGURED) {
+      box.innerHTML = `<p class="muted">O Supabase ainda não foi configurado neste arquivo. Preencha <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> no código para ativar a sincronização automática entre celular e computador. Enquanto isso, o app funciona em modo local (use 💾 Backup para transferir).</p>`;
+    } else if (cloudUser) {
+      box.innerHTML = `
+        <div class="flex" style="justify-content:space-between; flex-wrap:wrap">
+          <div>
+            <strong>Conectada como:</strong> ${esc(cloudUser.email || '')}<br>
+            <span class="muted">Sincronização automática ativa. Seus dados são salvos na nuvem e atualizados entre dispositivos.</span>
+          </div>
+          <div class="flex">
+            <button class="btn small" onclick="pushStateToCloud().then(()=>showToast('Enviado para a nuvem ✓'))">Sincronizar agora</button>
+            <button class="btn small ghost" onclick="pullStateFromCloud(true)">Puxar da nuvem</button>
+            <button class="btn small red" onclick="logoutCloud()">Sair</button>
+          </div>
+        </div>`;
+    } else {
+      box.innerHTML = `
+        <div class="flex" style="justify-content:space-between; flex-wrap:wrap">
+          <div class="muted">Você está usando em modo local. Entre na nuvem para sincronizar entre celular e computador.</div>
+          <button class="btn small" onclick="renderAuthOverlay('login')">🔒 Entrar / Criar conta</button>
+        </div>`;
+    }
+  }
+}
+
+// ==================== BANNER DE BACKUP ====================
+function renderBackupBanner() {
+  const banner = document.getElementById('backupBanner');
+  const text = document.getElementById('backupBannerText');
+  if (!banner || !text) return;
+
+  if (state.backupDismissedDate === hojeISO()) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  const hasData =
+    state.tempo.length > 0 ||
+    state.simulados.length > 0 ||
+    state.flashcards.length > 0 ||
+    state.notas.length > 1 ||
+    state.topics.some(t => t.status !== 'iniciado');
+  if (!hasData) {
+    banner.classList.add('hidden');
+    return;
+  }
+
+  const hoje = new Date(hojeISO() + 'T00:00:00');
+  if (!state.lastBackup) {
+    text.textContent = 'Você ainda não fez nenhum backup. Salve agora para não perder seu progresso!';
+    banner.classList.remove('hidden');
+    return;
+  }
+
+  const last = new Date(state.lastBackup + 'T00:00:00');
+  const days = Math.round((hoje - last) / (1000 * 60 * 60 * 24));
+
+  if (days >= 7) {
+    text.textContent = `Último backup foi há ${days} dias. Salve agora para proteger seu progresso!`;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+function dismissBackupBanner() {
+  state.backupDismissedDate = hojeISO();
+  saveState();
+  renderBackupBanner();
+}
+
+// ==================== BACKUP ====================
+function exportarDados() {
+  if (currentPage === 'zettel') { syncZKFromDOM(); saveState(); }
+  state.lastBackup = hojeISO();
+  state.backupDismissedDate = null;
+  saveState();
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'brenamente-backup-' + hojeISO() + '.json';
+  a.click(); URL.revokeObjectURL(url);
+  renderBackupBanner();
+}
+function importarDados() {
+  const file = document.getElementById('importFile').files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const d = JSON.parse(e.target.result); if (!d.topics) throw new Error('Arquivo inválido');
+      state.theme = d.theme || 'light';
+      state.perfil = d.perfil || state.perfil;
+      state.topics = d.topics;
+      state.schedule = d.schedule || generateSchedule();
+      state.tempo = d.tempo || []; state.simulados = d.simulados || [];
+      state.flashcards = d.flashcards || []; state.notas = d.notas || [];
+      state.added = d.added || [];
+      state.lastBackup = d.lastBackup || null;
+      state.backupDismissedDate = null;
+      seedNotaInicial(); currentNoteId = state.notas[0]?.id || null;
+      saveState();
+      document.documentElement.setAttribute('data-theme', state.theme); updateThemeBtn();
+      renderAll(); alert('Backup restaurado!');
+    } catch (err) { alert('Erro: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+// ==================== RENDER ALL ====================
+function renderAll() {
+  renderHeader();
+  renderCountdown();
+  renderBackupBanner();
+  if (currentPage === 'dashboard') renderDashboard();
+  else if (currentPage === 'planejamento') { renderWeekSubtabs(); renderPlan(); }
+  else if (currentPage === 'ciclos') renderCiclos();
+  else if (currentPage === 'materias') renderKanbanMaterias();
+  else if (currentPage === 'tempo') renderTempo();
+  else if (currentPage === 'simulados') { renderSimulados(); previewSimulado(); }
+  else if (currentPage === 'flashcards') renderFlashcards();
+  else if (currentPage === 'zettel') renderZKPage();
+  else if (currentPage === 'perfil') renderPerfil();
+}
+
+// ==================== INIT ====================
+loadLocalState();
+renderAll();
+initCloudAuth();
+</script>
+</body>
+</html>
