@@ -2783,7 +2783,7 @@ async function abrirLeitorMaterial(id) {
       </div>
     </div>`;
   document.body.appendChild(overlay);
-  renderMaterialViewer(m);
+  renderMaterialViewer({ ...m, url: link });
   renderMaterialAnotacoes();
 }
 
