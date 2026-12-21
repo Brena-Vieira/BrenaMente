@@ -654,6 +654,20 @@
     body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
     .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   }
+  /* Leitor de PDF: páginas, texto selecionável e grifos */
+  .reader-viewer > * { flex-shrink: 0; }
+  body:has(.reader-overlay) .barra-mobile { display: none; }
+  #pdfPaginas { align-self: stretch; display: grid; gap: 12px; justify-content: safe center; }
+  .pdf-pag { position: relative; background: #fff; box-shadow: var(--shadow); scroll-margin-top: 60px; }
+  .pdf-pag canvas, .marcas, .textLayer { position: absolute; inset: 0; }
+  .marcas { pointer-events: none; }
+  .marcas div { position: absolute; mix-blend-mode: multiply; }
+  .textLayer { overflow: hidden; line-height: 1; }
+  .textLayer span, .textLayer br { position: absolute; color: transparent; white-space: pre; transform-origin: 0 0; cursor: text; user-select: text; }
+  .textLayer ::selection { background: rgba(30,99,214,0.3); }
+  .grifo-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; position: sticky; top: 0; z-index: 5; background: var(--card-bg); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; font-size: 0.74rem; }
+  .grifo-cor { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--text); }
+  @media (max-width: 900px) { .reader-viewer { max-height: 75vh; } }
 </style>
 </head>
 <body>
@@ -1109,8 +1123,8 @@
           <div><label>Matéria</label><select id="fcMateria" style="width:100%"><option value="Conhecimentos Bancários">🏦 Conhecimentos Bancários</option><option value="Língua Portuguesa">📘 Língua Portuguesa</option><option value="Matemática / RLM">📐 Matemática / RLM</option><option value="Geral">📌 Geral / Outros</option></select></div>
           <div><label>Nível inicial</label><select id="fcNivel" style="width:100%"><option value="medio" selected>🟡 Médio</option><option value="facil">🟢 Fácil</option><option value="dificil">🔴 Difícil</option></select></div>
           <div><label>Nota do Zettelkasten (opcional)</label><select id="fcNotaVinculada" style="width:100%"><option value="">— Nenhuma / vínculo por [[link]] —</option></select></div>
-          <div><label>Frente (Pergunta / O que errei)</label><input type="text" id="fcFrente" placeholder="Ex: Qual a diferença entre CDB e RDB?" style="width:100%"></div>
         </div>
+        <div style="margin-bottom: 10px"><label>Frente (Pergunta / O que errei)</label><textarea id="fcFrente" placeholder="Ex: Qual a diferença entre CDB e RDB?" style="width:100%;min-height:80px"></textarea></div>
         <div style="margin-bottom: 10px"><label>Verso (Resposta / Explicação)</label><textarea id="fcVerso" placeholder="Escreva a resposta correta e o motivo do erro..." style="width:100%;min-height:80px"></textarea></div>
         <div class="flex">
           <button class="btn green" id="fcSaveBtn" onclick="adicionarFlashcard()">Salvar flashcard</button>
@@ -1483,7 +1497,7 @@ let editingFlashcardId = null;
 let currentMaterialId = null;
 let pdfDocRef = null;
 let pdfCurrentPage = 1;
-let pdfScale = 1.15;
+let pdfScale = null;
 
 // ==================== SUPABASE ====================
 const SUPABASE_CONFIGURED =
@@ -2760,21 +2774,16 @@ async function abrirLeitorMaterial(id) {
       <div class="reader-body">
         <div class="reader-viewer" id="readerViewer"></div>
         <div class="reader-side">
-          <div class="section-head" style="margin-bottom:4px"><h2 style="font-size:0.85rem">✍️ Grifos, Marcadores & Anotações</h2></div>
+          <div class="section-head" style="margin-bottom:4px"><h2 style="font-size:0.85rem">✍️ Anotações</h2></div>
           <div>
             <label>Página / minuto (opcional)</label>
             <input type="text" id="matAnotPagina" placeholder="Ex: pág. 12 / 08:30" style="width:100%;margin-bottom:6px">
-            <label>Trecho / Grifo / Citação</label>
-            <textarea id="matAnotTrecho" placeholder="Cole ou digite o trecho que quer destacar..." style="width:100%;min-height:60px;margin-bottom:6px"></textarea>
+            <label>Trecho / Citação</label>
+            <textarea id="matAnotTrecho" placeholder="Cole ou digite o trecho que quer anotar..." style="width:100%;min-height:60px;margin-bottom:6px"></textarea>
             <label>Comentário / Explicação</label>
             <textarea id="matAnotComentario" placeholder="O que isso significa? Por que errei?..." style="width:100%;min-height:60px;margin-bottom:6px"></textarea>
             <div class="flex" style="margin-bottom:6px">
-              <select id="matAnotTipo" style="flex:1">
-                <option value="grifo">🟠 Grifo</option>
-                <option value="resumo">🔵 Resumo</option>
-                <option value="duvida">🔴 Dúvida</option>
-                <option value="marcador">🟣 Marcador</option>
-              </select>
+              <input type="hidden" id="matAnotTipo" value="resumo">
               <button class="btn small green" onclick="salvarAnotacaoMaterial()">+ Salvar</button>
             </div>
           </div>
@@ -2805,17 +2814,23 @@ async function renderMaterialViewer(m) {
     `;
   } else if (m.tipo === 'pdf') {
     pdfCurrentPage = 1;
-    pdfScale = 1.15;
+    pdfScale = null; borracha = false;
     v.innerHTML = `
       <div class="reader-toolbar">
         <button class="btn small ghost" onclick="pdfMudarPagina(-1)">← Anterior</button>
         <span id="pdfPageInfo" class="badge blue">Página 1</span>
         <button class="btn small ghost" onclick="pdfMudarPagina(1)">Próxima →</button>
+        <button class="btn small ghost" id="pdfModoBtn" onclick="pdfTrocarModo()"></button>
         <button class="btn small ghost" onclick="pdfZoom(-0.15)">➖ Zoom</button>
         <button class="btn small ghost" onclick="pdfZoom(0.15)">➕ Zoom</button>
         <button class="btn small orange" onclick="extrairTextoPaginaPdf()">📋 Copiar texto desta página</button>
       </div>
-      <canvas id="pdfCanvas" class="reader-canvas"></canvas>
+      <div class="grifo-barra">
+        <span>Selecione o texto e toque na cor:</span>
+        ${GRIFO_CORES.map(([n, c, o]) => `<button class="grifo-cor" title="${n}" aria-label="Grifar em ${n}" style="background:${c}" onpointerdown="event.preventDefault()" onclick="grifar('${c}',${o})"></button>`).join('')}
+        <button class="btn small ghost" id="borrachaBtn" aria-pressed="false" onclick="alternarBorracha()">🧽 Apagar grifo</button>
+      </div>
+      <div id="pdfPaginas"></div>
       <textarea id="pdfTextoExtraido" class="hidden" style="width:100%;min-height:90px"></textarea>
     `;
     try {
@@ -2849,29 +2864,113 @@ async function renderMaterialViewer(m) {
   }
 }
 
+const GRIFO_CORES = [
+  ['vermelho','#e53935',0.45], ['amarelo','#ffeb00',0.6], ['azul','#1e63d6',0.4],
+  ['rosa pastel','#ffc1d6',0.85], ['pêssego pastel','#ffd3b0',0.85], ['amarelo pastel','#fff3a3',0.85],
+  ['verde pastel','#c1efc1',0.85], ['azul pastel','#bfe0ff',0.85], ['lilás pastel','#dcc8ff',0.85]
+];
+let borracha = false, pdfObservador = null, ultimaSelecao = null;
+const materialAberto = () => state.materiais.find(x => x.id === currentMaterialId);
+
 async function renderPdfPaginaAtual() {
-  if (!pdfDocRef) return;
-  const page = await pdfDocRef.getPage(pdfCurrentPage);
+  const area = document.getElementById('pdfPaginas');
+  if (!pdfDocRef || !area) return;
+  const doc = pdfDocRef, continuo = state.pdfModo === 'scroll';
+  if (!pdfScale) {
+    const largura = (await doc.getPage(1)).getViewport({ scale: 1 }).width;
+    pdfScale = Math.min(1.4, Math.max(0.5, (area.parentElement.clientWidth - 30) / largura));
+  }
+  if (pdfObservador) pdfObservador.disconnect();
+  area.innerHTML = '';
+  const base = (await doc.getPage(pdfCurrentPage)).getViewport({ scale: pdfScale });
+  const paginas = continuo ? Array.from({ length: doc.numPages }, (_, i) => i + 1) : [pdfCurrentPage];
+  pdfObservador = new IntersectionObserver(itens => itens.forEach(i => {
+    if (i.isIntersecting) { pdfObservador.unobserve(i.target); desenharPagina(doc, i.target); }
+  }), { rootMargin: '400px' });
+  paginas.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'pdf-pag'; el.dataset.p = n;
+    el.style.width = base.width + 'px'; el.style.height = base.height + 'px';
+    el.onclick = apagarGrifo;
+    area.appendChild(el); pdfObservador.observe(el);
+  });
+  document.getElementById('pdfModoBtn').textContent = continuo ? '📄 Página a página' : '📜 Rolagem contínua';
+  area.parentElement.onscroll = () => {
+    if (state.pdfModo !== 'scroll') return;
+    const topo = area.parentElement.getBoundingClientRect().top + 150;
+    const atual = [...area.children].find(el => el.getBoundingClientRect().bottom > topo);
+    if (atual) { pdfCurrentPage = +atual.dataset.p; atualizarInfoPdf(); }
+  };
+  if (continuo && pdfCurrentPage > 1) area.children[pdfCurrentPage - 1].scrollIntoView({ block: 'start' });
+  atualizarInfoPdf();
+}
+async function desenharPagina(doc, el) {
+  const page = await doc.getPage(+el.dataset.p);
   const viewport = page.getViewport({ scale: pdfScale });
-  const canvas = document.getElementById('pdfCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await page.render({ canvasContext: ctx, viewport }).promise;
+  el.style.width = viewport.width + 'px'; el.style.height = viewport.height + 'px';
+  el.style.setProperty('--scale-factor', pdfScale);
+  const canvas = document.createElement('canvas'), marcas = document.createElement('div'), texto = document.createElement('div');
+  canvas.width = viewport.width; canvas.height = viewport.height;
+  marcas.className = 'marcas'; texto.className = 'textLayer';
+  el.replaceChildren(canvas, marcas, texto);
+  pintarGrifos(el);
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  await pdfjsLib.renderTextLayer({ textContentSource: await page.getTextContent(), container: texto, viewport }).promise;
+}
+function atualizarInfoPdf() {
   const info = document.getElementById('pdfPageInfo');
   if (info) info.textContent = `Página ${pdfCurrentPage} / ${pdfDocRef.numPages}`;
 }
+function pintarGrifos(el) {
+  const marcas = el.querySelector('.marcas'); if (!marcas) return;
+  marcas.innerHTML = (materialAberto()?.grifos || []).filter(g => g.p === +el.dataset.p).flatMap(g => g.rects.map(([x, y, w, h]) =>
+    `<div style="left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${h*100}%;background:${g.cor};opacity:${g.op}"></div>`)).join('');
+}
+// Guarda a seleção, porque no celular ela pode sumir ao tocar na cor
+document.addEventListener('selectionchange', () => {
+  const sel = getSelection();
+  if (sel.rangeCount && !sel.isCollapsed && sel.anchorNode.parentElement?.closest('.textLayer')) ultimaSelecao = sel.getRangeAt(0).cloneRange();
+});
+function grifar(cor, op) {
+  const m = materialAberto();
+  if (!m || !ultimaSelecao) { showToast('Primeiro selecione um trecho do PDF'); return; }
+  const caixas = [...ultimaSelecao.getClientRects()].filter(r => r.width > 1 && r.height > 1);
+  document.querySelectorAll('.pdf-pag').forEach(el => {
+    const q = el.getBoundingClientRect();
+    const rects = caixas.filter(r => r.top + r.height/2 > q.top && r.top + r.height/2 < q.bottom && r.width < q.width * 0.98)
+      .map(r => [(r.left - q.left)/q.width, (r.top - q.top)/q.height, r.width/q.width, r.height/q.height]);
+    if (!rects.length) return;
+    (m.grifos = m.grifos || []).push({ id: Date.now() + +el.dataset.p, p: +el.dataset.p, cor, op, rects });
+    pintarGrifos(el);
+  });
+  ultimaSelecao = null; getSelection().removeAllRanges(); saveState();
+}
+function alternarBorracha() {
+  borracha = !borracha;
+  const b = document.getElementById('borrachaBtn');
+  b.setAttribute('aria-pressed', borracha);
+  b.textContent = borracha ? '✔️ Toque no grifo para apagar' : '🧽 Apagar grifo';
+}
+function apagarGrifo(e) {
+  const m = materialAberto(); if (!borracha || !m) return;
+  const el = e.currentTarget, q = el.getBoundingClientRect();
+  const x = (e.clientX - q.left)/q.width, y = (e.clientY - q.top)/q.height;
+  const g = [...(m.grifos || [])].reverse().find(g => g.p === +el.dataset.p && g.rects.some(([a, b, w, h]) => x >= a && x <= a+w && y >= b && y <= b+h));
+  if (!g) return;
+  m.grifos = m.grifos.filter(i => i !== g); pintarGrifos(el); saveState();
+}
+function pdfTrocarModo() { state.pdfModo = state.pdfModo === 'scroll' ? 'pagina' : 'scroll'; saveState(); renderPdfPaginaAtual(); }
 async function pdfMudarPagina(delta) {
   if (!pdfDocRef) return;
   const next = Math.min(pdfDocRef.numPages, Math.max(1, pdfCurrentPage + delta));
   if (next === pdfCurrentPage) return;
   pdfCurrentPage = next;
-  await renderPdfPaginaAtual();
+  if (state.pdfModo === 'scroll') { document.querySelector(`.pdf-pag[data-p="${next}"]`).scrollIntoView({ block: 'start' }); atualizarInfoPdf(); }
+  else await renderPdfPaginaAtual();
 }
 async function pdfZoom(delta) {
   if (!pdfDocRef) return;
-  pdfScale = Math.min(3, Math.max(0.5, pdfScale + delta));
+  pdfScale = Math.min(3, Math.max(0.5, (pdfScale || 1) + delta));
   await renderPdfPaginaAtual();
 }
 async function extrairTextoPaginaPdf() {
@@ -2927,14 +3026,14 @@ function renderMaterialAnotacoes() {
   if (!m || !el) return;
   const list = m.anotacoes || [];
   if (!list.length) {
-    el.innerHTML = '<p class="muted" style="font-size:0.74rem">Nenhum grifo ou anotação ainda.</p>';
+    el.innerHTML = '<p class="muted" style="font-size:0.74rem">Nenhuma anotação ainda.</p>';
     return;
   }
   const tipoBadge = { grifo: '🟠 Grifo', resumo: '🔵 Resumo', duvida: '🔴 Dúvida', marcador: '🟣 Marcador' };
   el.innerHTML = list.map(a => `
     <div class="anot-card tipo-${a.tipo || 'grifo'}">
       <div class="flex" style="justify-content:space-between;margin-bottom:3px">
-        <span class="badge ${a.tipo === 'resumo' ? 'blue' : a.tipo === 'duvida' ? 'red' : a.tipo === 'marcador' ? 'purple' : 'orange'}">${tipoBadge[a.tipo] || 'Grifo'}</span>
+        <span class="badge blue">Anotação</span>
         ${a.pagina ? `<span class="muted" style="font-size:0.66rem">${esc(a.pagina)}</span>` : ''}
       </div>
       ${a.trecho ? `<div class="anot-quote">“${esc(a.trecho)}”</div>` : ''}
